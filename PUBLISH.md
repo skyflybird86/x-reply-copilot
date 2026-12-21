@@ -1,0 +1,151 @@
+# 上架 Chrome Web Store 指南
+
+> 目标：把这个扩展发到 Chrome 商店，让别人能用。
+> 预估耗时：**账号注册 5 分钟 + 资料填写 30 分钟 + 审核 1~7 天**
+
+---
+
+## 一、先注册开发者账号
+
+1. 打开 https://chrome.google.com/webstore/devconsole
+2. 用 Google 账号登录
+3. 首次需要支付 **一次性 5 美元**开发者注册费（信用卡）
+4. 填开发者信息（姓名、地址、联系方式）。**这些会公开显示在商店页面上**，建议用"胖叔说AI"这类品牌名，邮箱用专门给开发者用的
+
+> 个人开发者即可，不需要公司资质。
+
+---
+
+## 二、准备物料（我已经备好大部分）
+
+| 物料 | 状态 | 位置 |
+|---|---|---|
+| 扩展包 zip | ✅ 已生成 | `dist/x-reply-copilot-1.0.0.zip` |
+| 128×128 图标 | ✅ | `icons/icon128.png` |
+| 商店文案 | ✅ | `store/listing.md` |
+| 权限说明 | ✅ | `store/listing.md` |
+| 隐私政策 | ⚠️ 需传公网 | `store/privacy-policy.html` |
+| 截图 1280×800 | ⚠️ 你自己处理 | `store/screenshots/`（我生成的参考版） |
+
+### 隐私政策必须放到公网
+
+商店审核会**实际访问这个 URL**，404、跳转到通用条款页、需要登录 —— 都会被打回。
+
+免费方案（推荐 GitHub Pages）：
+
+```bash
+cd /Users/liuyi/code/x-reply-copilot
+git init && git add store/privacy-policy.html
+git commit -m "privacy policy"
+git remote add origin git@github.com:<你的用户名>/x-reply-copilot.git
+git push -u origin main
+```
+
+然后在仓库 Settings → Pages → Source 选 `main` 分支 `/ (root)`，
+拿到 `https://<用户名>.github.io/x-reply-copilot/privacy-policy.html`
+
+> 也可以直接把 `privacy-policy.html` 改名成 `index.html` 放仓库根目录，URL 更短。
+
+---
+
+## 三、提交步骤
+
+1. 开发者后台 → **「添加新商品」**
+2. 上传 `dist/x-reply-copilot-1.0.0.zip`
+3. 填写商店页信息（照 `store/listing.md` 抄）
+   - 名称：`X Reply Copilot — 真人感回复助手`
+   - 简短说明（132 字符内）
+   - 详细说明
+   - 类别：Productivity
+   - 截图：至少 1 张，建议 3~5 张
+4. **隐私实践**：按 `store/listing.md` 里的表格勾选
+5. **权限说明**：按 `store/listing.md` 的「权限说明」章节填（审核员会逐条对照代码）
+6. 隐私政策 URL：填上面部署好的地址
+7. 提交审核
+
+---
+
+## 四、审核可能问什么 & 怎么答
+
+都写在 `store/listing.md` 的「常见审核问题预判」里了。核心三条：
+
+| 问题 | 要点 |
+|---|---|
+| 为什么需要 `scripting`？ | 用户点击"抓取"时才执行，读取当前 X 页面推文正文，这是核心功能 |
+| `optional_host_permissions` 里的 `https://*/*` 是不是太宽？ | 安装时不申请。主流 API 支持 CORS 根本用不上，只有自建服务才按需申请单个域名 |
+| 会不会自动发推文？ | 不会。只填入回复框，发送由用户本人完成，代码里没有发布 API 调用 |
+
+---
+
+## 五、审核时间预期
+
+| 情况 | 时间 |
+|---|---|
+| 普通提交 | 1~3 天 |
+| 首次发布新扩展 | 3~7 天 |
+| 触发人工深度审核 | 可能到 2 周 |
+
+**我们做了什么来避免深度审核**：
+
+- `host_permissions` 只写 `x.com` / `twitter.com`，**没有通配符**（这是最常见的触发点）
+- 删掉了声明但没用的 `activeTab`
+- 没有 `tabs`、`cookies`、`history`、`webRequest` 等敏感权限
+- 没有 `eval` / `new Function` / 远程脚本
+- 没有第三方 SDK、统计、广告代码
+
+如果还是收到"深度审核"提示，那只是**延迟通知不是拒审**，耐心等即可。
+
+---
+
+## 六、版本更新流程
+
+以后改了代码：
+
+```bash
+# 1. 改 manifest.json 的 version（必须比商店当前版本高）
+#    "version": "1.0.1"
+
+# 2. 打包（自动跑检查）
+node tools/package.mjs
+
+# 3. 开发者后台 → 你的扩展 → 「发布新版本」→ 上传新 zip
+```
+
+`tools/package.mjs` 会自动做这些检查：
+- 所有 JS 用 Node 的 ESM 解析器验语法（**这一步抓到过真 bug**：注释里的 `*/` 提前闭合导致整个模块加载失败）
+- manifest 字段齐全、长度合规
+- manifest / HTML / import 引用的文件都存在
+- 无远程代码加载
+- 声明的权限在代码里都有使用
+- `host_permissions` 无通配符
+
+---
+
+## 七、常见问题
+
+**Q：能不能不发布商店，自己用？**
+A：可以。`chrome://extensions/` → 加载已解压的扩展程序就行，不需要商店。
+
+**Q：审核被拒了怎么办？**
+A：后台会写明原因。最常见的是"权限与功能不匹配"或"隐私政策不充分"，改完重新打包提交即可。注意**每次提交都要递增 version 号**。
+
+**Q：为什么商店名字要带英文？**
+A：Chrome 商店全球统一，无法按地区显示不同名称。名称里的英文是必要的，中文在描述里。
+
+**Q：能不能改成自己的 Logo？**
+A：把 `icons/` 下 4 个尺寸的 PNG 换掉即可，规格 16/32/48/128。
+
+---
+
+## 八、发布前的自查清单
+
+- [ ] 开发者账号已注册（5 美元）
+- [ ] 隐私政策已部署到公网 URL，浏览器能直接打开
+- [ ] `node tools/package.mjs` 通过
+- [ ] 解压 zip 后手动加载一次，功能正常
+- [ ] 商店文案已填（照 `store/listing.md`）
+- [ ] 截图已准备（1280×800，至少 1 张）
+- [ ] 隐私实践表格已勾选
+- [ ] 权限说明已按「权限与功能对应」填写
+- [ ] version 号 ≥ 1.0.0
+- [ ] 提交审核

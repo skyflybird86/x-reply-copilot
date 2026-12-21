@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>X 真人感回复助手 · 设置</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="options-body">
+  <div class="options-wrap">
+    <header class="options-head">
+      <h1>𝕏 真人感回复助手 · 设置</h1>
+      <p class="options-sub">全部配置只存在你本机的 Chrome 存储里，不上传任何服务器。</p>
+    </header>
+
+    <!-- API 配置 -->
+    <section class="opt-section">
+      <h2>① API 配置</h2>
+      <p class="opt-hint">任何 OpenAI 格式兼容的接口都行。填 Key → 选模型 → 保存即可。</p>
+
+      <label class="opt-label" for="presetSelect">快速选择服务商</label>
+      <select id="presetSelect" class="opt-input">
+        <option value="">— 自定义 / 手动填写 —</option>
+      </select>
+
+      <label class="opt-label" for="apiEndpoint">API Endpoint</label>
+      <input id="apiEndpoint" class="opt-input" type="text" placeholder="https://api.deepseek.com/v1/chat/completions">
+
+      <label class="opt-label" for="apiKey">API Key</label>
+      <div class="key-row">
+        <input id="apiKey" class="opt-input" type="password" placeholder="sk-..." autocomplete="off">
+        <button id="toggleKeyBtn" class="opt-btn" type="button">显示</button>
+      </div>
+
+      <label class="opt-label" for="modelName">模型名</label>
+      <input id="modelName" class="opt-input" type="text" placeholder="deepseek-chat">
+
+      <details class="opt-details">
+        <summary>高级：自定义请求头 / 流式开关</summary>
+        <label class="opt-label" for="extraHeaders">额外请求头（JSON，可选）</label>
+        <textarea id="extraHeaders" class="opt-input" rows="3" placeholder='{"HTTP-Referer":"https://x.com"}'></textarea>
+        <label class="opt-label checkbox-row">
+          <input id="streamEnabled" type="checkbox"> 启用流式输出（关掉则一次性返回）
+        </label>
+      </details>
+
+      <div class="opt-actions">
+        <button id="testBtn" class="opt-btn opt-btn-ghost" type="button">测试连通性</button>
+        <span id="testTip" class="opt-tip"></span>
+      </div>
+
+      <!-- 权限状态 -->
+      <details class="opt-details" open>
+        <summary>访问权限</summary>
+        <div id="permBox" class="perm-box">
+          <div class="perm-row">
+            <span class="perm-label">x.com 推文读取</span>
+            <span class="perm-ok">✓ 已授予（安装时默认）</span>
+          </div>
+          <div id="permApiRow" class="perm-row">
+            <span class="perm-label">API 接口访问</span>
+            <span id="permApiState" class="perm-state">检测中…</span>
+          </div>
+          <div class="perm-note">
+            插件只在调用你自己填写的 AI 接口时，需要访问那一个域名的权限。保存配置时会自动申请。
+          </div>
+          <div class="opt-actions">
+            <button id="grantPermBtn" class="opt-btn opt-btn-ghost" type="button">申请接口权限</button>
+            <button id="revokeAllBtn" class="opt-btn opt-btn-ghost" type="button">撤销所有接口权限</button>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <!-- 人设卡 -->
+    <section class="opt-section">
+      <h2>② 我的档案（人设卡）</h2>
+      <p class="opt-hint">
+        这四段就是你的「味」。想分享给别人，只需要把这四句给他改掉，
+        下面的去 AI 味铁律不用动。
+      </p>
+
+      <label class="opt-label" for="pIdentity">称呼 / 身份</label>
+      <textarea id="pIdentity" class="opt-input" rows="2"></textarea>
+
+      <label class="opt-label" for="pExperience">真实经历与筹码</label>
+      <textarea id="pExperience" class="opt-input" rows="4"></textarea>
+
+      <label class="opt-label" for="pFocus">擅长领域 / 当前在做的事</label>
+      <textarea id="pFocus" class="opt-input" rows="3"></textarea>
+
+      <label class="opt-label" for="pTone">说话风格与口癖</label>
+      <textarea id="pTone" class="opt-input" rows="3"></textarea>
+
+      <div class="opt-actions">
+        <button id="resetPersonaBtn" class="opt-btn opt-btn-ghost" type="button">恢复默认人设</button>
+        <button id="exportPersonaBtn" class="opt-btn opt-btn-ghost" type="button">导出人设 JSON</button>
+        <button id="importPersonaBtn" class="opt-btn opt-btn-ghost" type="button">导入人设 JSON</button>
+        <input id="importFileInput" type="file" accept="application/json" hidden>
+      </div>
+    </section>
+
+    <!-- 额外规则 -->
+    <section class="opt-section">
+      <h2>③ 额外要求（可选）</h2>
+      <p class="opt-hint">会追加到系统提示词末尾。比如「最近在发 AI 落地案例，可以提一句我的项目」。</p>
+      <textarea id="extraRules" class="opt-input" rows="3" placeholder="例如：每条评论里最多提一次我的项目，但不许写具体产品名。"></textarea>
+    </section>
+
+    <!-- 铁律预览 -->
+    <section class="opt-section">
+      <h2>④ 去 AI 味铁律（写死，不可改）</h2>
+      <details class="opt-details">
+        <summary>查看当前实际生效的系统提示词</summary>
+        <pre id="promptPreview" class="prompt-preview"></pre>
+      </details>
+    </section>
+
+    <div class="opt-save-bar">
+      <button id="saveBtn" class="opt-btn opt-btn-primary" type="button">保存全部配置</button>
+      <span id="saveTip" class="opt-tip"></span>
+    </div>
+  </div>
+
+  <script src="shared/config.js" type="module"></script>
+  <script src="options.js" type="module"></script>
+</body>
+</html>

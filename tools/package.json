@@ -1,0 +1,9 @@
+{
+  "name": "xrc-live-check",
+  "private": true,
+  "type": "module",
+  "description": "在真实 X 页面上跑抓取自检（开发工具，不属于扩展本体）",
+  "dependencies": {
+    "playwright": "^1.66.0"
+  }
+}
