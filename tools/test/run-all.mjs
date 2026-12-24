@@ -18,8 +18,10 @@ const DIR = path.dirname(fileURLToPath(import.meta.url));
 const SUITES = [
   ['extract-text.mjs', '正文提取（打分制、话题标签、引用隔离、多段合并）'],
   ['extract-article.mjs', 'X Articles 长文章页'],
+  ['extract-media.mjs', '纯图片/视频帖（已知回归监控）'],
   ['extract-dom.mjs', 'DOM 抓取（详情页锁定、回复目标、引用排除）'],
   ['extract-fallback.mjs', '极端场景兜底'],
+  ['extract-regression.mjs', '回归防护（普通推文不被误判为长文）'],
   ['diagnose.mjs', '诊断报告'],
   ['api.mjs', 'API 层（请求体、SSE、错误处理）'],
   ['fill.mjs', '填入回复框（React onChange）'],

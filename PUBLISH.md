@@ -20,12 +20,27 @@
 
 | 物料 | 状态 | 位置 |
 |---|---|---|
-| 扩展包 zip | ✅ 已生成 | `dist/x-reply-copilot-1.0.0.zip` |
+| 扩展包 zip | ✅ 已生成 | `dist/x-reply-copilot-1.2.0.zip` |
 | 128×128 图标 | ✅ | `icons/icon128.png` |
 | 商店文案 | ✅ | `store/listing.md` |
 | 权限说明 | ✅ | `store/listing.md` |
-| 隐私政策 | ⚠️ 需传公网 | `store/privacy-policy.html` |
-| 截图 1280×800 | ⚠️ 你自己处理 | `store/screenshots/`（我生成的参考版） |
+| 隐私政策 | ✅ 已上线 | https://skyflybird86.github.io/x-reply-copilot/ |
+| 截图 1280×800 | ✅ 5 张已处理 | `store/screenshots/` |
+
+### 截图说明
+
+5 张都已适配成商店要求的 **1280×800**（原始截图在 `store/screenshots-raw/` 备份）：
+
+| 文件 | 内容 | 卖什么 |
+|---|---|---|
+| `01-main.png` | X 页面 + 侧边栏真实场景 | 一眼看懂怎么用 |
+| `02-article.png` | 长文章抓取成功 | 支持 X Articles 长文 |
+| `03-results.png` | 生成结果 + 诊断报告 | 3 条不同角度 + 自检能力 |
+| `04-usage.png` | Token 用量统计 | 成本看得见 |
+| `05-panel.png` | 侧边栏全貌（分栏排版） | 功能清单 |
+
+处理脚本：`node tools/prep-screenshots.mjs`（自动裁掉浏览器标签栏、适配尺寸、
+竖屏图转分栏布局）。改了原始截图后重跑一次即可。
 
 ### 隐私政策必须放到公网
 
