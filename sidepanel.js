@@ -178,21 +178,34 @@ async function grabTweet(loud) {
     $('tweetInput').value = res.text || '';
     updateCharHint();
 
+    // 长文章提示：正文太长会截断后送给模型
+    if (res.mainTweet?.isArticle && countChars(res.text || '') > 4000) {
+      setTip(`长文章 ${countChars(res.text || '')} 字，生成时会保留开头结尾各一段`, false);
+    }
+
     // 上下文卡片
     const mt = res.mainTweet;
     if (mt && mt.text) {
       $('ctxCard').classList.remove('hidden');
       $('ctxAuthor').textContent = mt.author || '';
-      $('ctxText').textContent = mt.text;
+      // 文章页：标题单独显示，正文摘要（长文会撑爆卡片）
+      if (mt.isArticle) {
+        $('ctxTitle').textContent = mt.title || '';
+        $('ctxTitle').classList.remove('hidden');
+        $('ctxText').textContent = truncate(res.text, 160);
+      } else {
+        $('ctxTitle').classList.add('hidden');
+        $('ctxText').textContent = res.text;
+      }
       const tagMap = { selection: '选中片段', reply: '回复目标', auto: '主帖' };
-      $('ctxTag').textContent = tagMap[res.source] || '主帖';
+      $('ctxTag').textContent = mt.isArticle ? '长文章' : tagMap[res.source] || '主帖';
     } else {
       $('ctxCard').classList.add('hidden');
     }
 
     if (loud) {
       const map = { selection: '已抓取选中内容', reply: '已抓取回复目标', auto: '已抓取主帖' };
-      setTip(map[res.source] || '已抓取', false);
+      setTip(mt?.isArticle ? '已抓取长文章正文' : map[res.source] || '已抓取', false);
     }
   } catch (e) {
     setTip('抓取异常：' + e.message, true);
@@ -263,6 +276,13 @@ function updateCharHint() {
   const el = $('charHint');
   el.textContent = n ? `${n} 字` : '';
   el.classList.toggle('tip-warn', n > 0 && n > 600);
+}
+
+/** 截断长文本 */
+function truncate(str = '', max = 160) {
+  const s = String(str || '');
+  if (s.length <= max) return s;
+  return s.slice(0, max) + '…';
 }
 
 // ---------- 生成 ----------

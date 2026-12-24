@@ -71,6 +71,30 @@
       '[data-testid="UserCell"]',
       '[data-testid="UserProfile"]',
     ],
+
+    // ── X Articles（长文章）专用 ──
+    // Articles 的 DOM 和普通推文完全不同：
+    //   URL 是 /i/article/<id> 或 /<user>/article/<id>
+    //   正文在 twitterArticleReadView 里，由 longform-* 块组成
+    //   侧栏还有「相关用户」卡片，用通用 article 选择器会误抓那里
+    articleTitle: ['[data-testid="twitter-article-title"]', 'h1'],
+    articleView: [
+      '[data-testid="twitterArticleReadView"]',
+      '[data-testid="twitterArticleReadViewWrapper"]',
+      'article[data-testid="twitterArticleReadView"]',
+    ],
+    // 长文正文块
+    longformBlocks: [
+      '.longform-unstyled',
+      '.longform-header-one',
+      '.longform-header-two',
+      '.longform-header-three',
+      '.longform-blockquote',
+      '.longform-ordered-list-item',
+      '.longform-unordered-list-item',
+      '.longform-code-block',
+      '.longform-text',
+    ],
   };
 
   /** 用户点了哪条推文的「回复」按钮 —— 这就是回复目标（跨注入持久） */
@@ -423,6 +447,132 @@
   }
 
   /**
+   * 是否是 X Articles 长文章页
+   * 两种判据（任一成立即可）：
+   *  1. URL 形态：/i/article/<id> 或 /<user>/article/<id>
+   *  2. 页面里存在 twitterArticleReadView 容器（URL 形态可能变，DOM 更可靠）
+   */
+  function isArticlePage() {
+    if (/\/(i\/)?article\/\d+/i.test(location.pathname)) return true;
+    if (/\/articles?\/\d+/i.test(location.pathname)) return true;
+    try {
+      return !!matchFirst(SELECTORS.articleView).nodes.length;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /**
+   * 提取 X Articles 长文章
+   *
+   * 关键：Articles 页面的正文在 twitterArticleReadView 里，
+   * 而侧栏有「相关用户」卡片 —— 用通用 article 选择器会抓到侧栏去。
+   * 所以这里全程限定在正文容器内。
+   */
+  function extractArticle() {
+    try {
+      // 1) 找正文容器
+      const view = matchFirst(SELECTORS.articleView).nodes[0];
+      if (!view) return null;
+
+      // 2) 标题
+      let title = '';
+      const titleEl = matchFirst(SELECTORS.articleTitle).nodes[0];
+      if (titleEl) title = textOf(titleEl).trim();
+
+      // 3) 正文：优先 longform-* 块（保留顺序和段落结构）
+      const blocks = [];
+      const seen = new Set();
+      // 先按 DOM 顺序排好所有候选节点，后面直接用序号
+      let ordered = [];
+      try {
+        ordered = Array.from(view.querySelectorAll('*'));
+      } catch (_) {}
+      const orderMap = new Map();
+      ordered.forEach((n, i) => orderMap.set(n, i));
+
+      for (const sel of SELECTORS.longformBlocks) {
+        let nodes = [];
+        try {
+          nodes = Array.from(view.querySelectorAll(sel));
+        } catch (_) {
+          continue;
+        }
+        for (const n of nodes) {
+          if (seen.has(n)) continue;
+          // 只取正文容器内的，别把侧栏相关内容算进来
+          if (isInsideAny(n, SELECTORS.userInfo)) continue;
+          seen.add(n);
+          const t = bodyTextOf(n);
+          if (t) blocks.push({ node: n, text: t, order: orderMap.get(n) ?? 0 });
+        }
+      }
+
+      // 没匹配到 longform 块 → 退到通用方式（限定在正文容器内）
+      if (!blocks.length) {
+        let nodes = [];
+        try {
+          nodes = Array.from(view.querySelectorAll('p, h1, h2, h3, li, blockquote, div[lang]'));
+        } catch (_) {}
+        for (const n of nodes) {
+          if (seen.has(n)) continue;
+          if (isInsideAny(n, SELECTORS.userInfo)) continue;
+          const t = bodyTextOf(n);
+          if (t && t.length >= 2) {
+            seen.add(n);
+            blocks.push({ node: n, text: t, order: orderMap.get(n) ?? 0 });
+          }
+        }
+      }
+
+      if (!blocks.length) return null;
+
+      // 按文档顺序排列
+      blocks.sort((a, b) => a.order - b.order);
+
+      // 4) 去掉与标题重复的开头（长文第一块常是标题）
+      let body = blocks.map((b) => b.text).join('\n').trim();
+      if (title && body.startsWith(title)) {
+        body = body.slice(title.length).trim();
+      }
+
+      // 5) 作者
+      let handle = null;
+      try {
+        const links = Array.from(document.querySelectorAll('a[href^="/"]'));
+        for (const a of links) {
+          const href = a.getAttribute('href') || '';
+          if (/^\/[A-Za-z0-9_]{2,15}$/.test(href) && !a.closest('[data-testid="UserCell"]')) {
+            handle = href.replace(/^\//, '');
+            break;
+          }
+        }
+      } catch (_) {}
+
+      const full = title ? `${title}\n\n${body}` : body;
+      if (!full.trim()) return null;
+
+      strategyHits['ARTICLE:longform'] = (strategyHits['ARTICLE:longform'] || 0) + 1;
+
+      return {
+        id: null,
+        handle,
+        author: handle ? `@${handle}` : '',
+        text: full,
+        textStrategy: 'ARTICLE:longform',
+        title,
+        url: location.href,
+        isTruncated: false,
+        hasMedia: !!view.querySelector('img[src*="twimg.com/media"], video'),
+        isArticle: true,
+      };
+    } catch (e) {
+      console.warn('[XRC] extractArticle failed:', e);
+      return null;
+    }
+  }
+
+  /**
    * 提取推文，必要时先展开折叠的长文
    * 折叠状态下 DOM 里只有前半段，直接拿去生成回复会跑偏
    */
@@ -438,6 +588,13 @@
 
   function findMainTweet() {
     try {
+      // ① X Articles 长文章页 —— 优先走专用逻辑
+      //    不优先的话会退到通用 article 选择器，抓到侧栏「相关用户」卡片
+      if (isArticlePage()) {
+        const art = extractArticle();
+        if (art && art.text) return art;
+        // 容器没找到 → 可能是 URL 变了但页面确实是文章，继续往下试
+      }
       const detailId = getDetailStatusId();
 
       if (detailId) {
@@ -774,6 +931,15 @@
       pathname: location.pathname,
       isDetailPage: !!getDetailStatusId(),
       detailId: getDetailStatusId(),
+      isArticlePage: isArticlePage(),
+      articleTitle: (() => {
+        try {
+          const el = matchFirst(SELECTORS.articleTitle).nodes[0];
+          return el ? textOf(el).slice(0, 120) : '';
+        } catch (_) {
+          return '';
+        }
+      })(),
       articleCount: arts.length,
       articleSelectorUsed: matchFirst(SELECTORS.articles).selector,
       composerFound: !!findComposer(),

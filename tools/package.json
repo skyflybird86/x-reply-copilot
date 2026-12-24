@@ -1,9 +1,15 @@
 {
-  "name": "xrc-live-check",
+  "name": "xrc-tools",
   "private": true,
   "type": "module",
-  "description": "在真实 X 页面上跑抓取自检（开发工具，不属于扩展本体）",
+  "description": "开发工具：打包前检查、打包、Pages 部署、测试套件",
+  "scripts": {
+    "test": "node test/run-all.mjs",
+    "check": "node prepublish-check.mjs",
+    "package": "node package.mjs"
+  },
   "dependencies": {
+    "jsdom": "^26.0.0",
     "playwright": "^1.66.0"
   }
 }

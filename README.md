@@ -88,10 +88,12 @@ OpenRouter / Gemini）都支持 CORS，扩展可以直接调用。只有少数�
 
 ### 抓取的几种情况
 
-- **详情页** → 精确锁定 URL 里那条主帖（不会在别人的回复里抓错）
+- **普通推文详情页** → 精确锁定 URL 里那条主帖（不会在别人的回复里抓错）
 - **时间线** → 取视口中间那条
 - **点了某条的「回复」** → 锁定那条作为回复目标，上下文会一起进 Prompt
 - **选中了文字** → 优先用选中的内容（适合引用长推文里某一段）
+- **X Articles 长文章**（`x.com/i/article/...`）→ 抓正文容器（`twitterArticleReadView`），
+  自动排除侧栏「相关用户」卡片。标题单独显示，正文过长时保留开头结尾各一段
 
 ---
 
@@ -161,9 +163,28 @@ x-reply-copilot/
 │   ├── config.js      # 人设默认值、API 预设、AI 味词库、互动倾向
 │   └── prompt.js      # Prompt 引擎 + 输出解析器
 ├── tools/
-│   └── live-check.mjs # 真实页面自检脚本（开发用，不属于扩展本体）
+│   ├── live-check.mjs     # 真实页面自检脚本
+│   ├── make-screenshots.mjs
+│   ├── package.mjs        # 打包（自动跑检查）
+│   ├── prepublish-check.mjs # 打包前 8 项检查
+│   ├── deploy-pages.mjs   # 隐私政策部署到 GitHub Pages
+│   └── test/              # 测试套件（node tools/test/run-all.mjs）
 └── icons/             # 16/32/48/128 图标
 ```
+
+---
+
+## 跑测试
+
+```bash
+cd tools && npm install && npm test
+```
+
+139 项断言，覆盖正文提取、打分制、Articles 页、诊断报告、
+Prompt 引擎、输出解析、API 层、SSE 流式、填入回复框、Token 用量。
+
+> 测试文件放在项目内的 `tools/test/`，不要放 /tmp —— macOS 会定期清理 /tmp，
+> 测试会莫名其妙消失（踩过）。
 
 ---
 

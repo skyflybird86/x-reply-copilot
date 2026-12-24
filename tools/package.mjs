@@ -39,7 +39,7 @@ const INCLUDE = [
 ];
 
 // 明确排除的（防止误打包）
-const EXCLUDE_PATTERNS = [/^dist\//, /^store\//, /^tools\//, /node_modules/, /\.git/, /\.DS_Store/];
+const EXCLUDE_PATTERNS = [/^dist\//, /^store\//, /^tools\//, /^docs\//, /node_modules/, /\.git/, /\.DS_Store/];
 
 const skipCheck = process.argv.includes('--skip-check');
 

@@ -100,12 +100,30 @@ export function buildSystemPrompt(config) {
   return out;
 }
 
+/** 长文本上限：长文章可能几万字，全丢给模型又贵又跑偏 */
+const MAX_INPUT_CHARS = 4000;
+
+/**
+ * 智能截断：保留开头和结尾，丢掉中间
+ * 开头是标题和论点，结尾是结论和行动建议 —— 这两段对写评论最有价值
+ */
+export function truncateForPrompt(text = '', max = MAX_INPUT_CHARS) {
+  const s = String(text || '');
+  if (s.length <= max) return s;
+  const headLen = Math.floor(max * 0.65);
+  const tailLen = max - headLen - 20;
+  const head = s.slice(0, headLen);
+  const tail = s.slice(-tailLen);
+  const omitted = s.length - headLen - tailLen;
+  return `${head}\n\n……（中间省略 ${omitted} 字）……\n\n${tail}`;
+}
+
 /** 生成 user prompt */
 export function buildUserPrompt(tweetText, context = '') {
   const ctx = context && context.trim()
-    ? `\n\n【补充上下文（可能只是原帖的一部分/我补充的引用）】\n${context.trim()}`
+    ? `\n\n【补充上下文（可能只是原帖的一部分/我补充的引用）】\n${truncateForPrompt(context, 1500)}`
     : '';
-  return `请为以下推文生成回复：\n\n${tweetText.trim()}${ctx}`;
+  return `请为以下推文生成回复：\n\n${truncateForPrompt(tweetText)}${ctx}`;
 }
 
 /**
