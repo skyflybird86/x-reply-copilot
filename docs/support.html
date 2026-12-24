@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>使用支持 — X Reply Copilot</title>
+  <meta name="description" content="X Reply Copilot 使用说明、常见问题、故障排查与联系方式。">
+  <style>
+    :root {
+      --bg:#0f1419; --bg2:#16181c; --bg3:#1c1f23;
+      --border:#2f3336; --fg:#e7e9ea; --dim:#8b98a5;
+      --accent:#1d9bf0; --green:#00ba7c; --yellow:#ffd400;
+    }
+    * { box-sizing:border-box; }
+    body {
+      margin:0; background:var(--bg); color:var(--fg);
+      font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+      line-height:1.75; font-size:16px;
+    }
+    .wrap { max-width:820px; margin:0 auto; padding:0 24px 80px; }
+    header { padding:60px 0 34px; border-bottom:1px solid var(--border); }
+    h1 { font-size:30px; margin:0 0 8px; letter-spacing:-.3px; }
+    .sub { color:var(--dim); margin:0; font-size:15px; }
+    h2 { font-size:21px; margin:44px 0 16px; display:flex; align-items:center; gap:10px; }
+    h2::before { content:''; width:4px; height:19px; background:var(--accent); border-radius:2px; }
+    h3 { font-size:16px; margin:24px 0 6px; color:var(--fg); }
+    p, li { color:var(--dim); }
+    p { margin:10px 0; }
+    ul, ol { padding-left:22px; }
+    li { margin:6px 0; }
+    li strong, p strong { color:var(--fg); }
+    code {
+      background:var(--bg3); padding:2px 6px; border-radius:4px; font-size:13px;
+      font-family:ui-monospace,Menlo,monospace; color:var(--accent);
+    }
+    pre {
+      background:var(--bg2); border:1px solid var(--border); border-radius:10px;
+      padding:15px 17px; overflow-x:auto; font-size:13px; line-height:1.65;
+      font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; color:var(--dim);
+    }
+    pre code { background:none; padding:0; color:inherit; }
+    a { color:var(--accent); }
+    .card {
+      background:var(--bg2); border:1px solid var(--border); border-radius:12px;
+      padding:18px 22px; margin:14px 0;
+    }
+    .card h3 { margin-top:0; }
+    .tag {
+      display:inline-block; font-size:11px; padding:2px 9px; border-radius:10px;
+      background:var(--bg3); color:var(--dim); margin-right:8px; font-weight:600;
+    }
+    .tag.red { background:rgba(244,33,46,.14); color:#ff7a83; }
+    .tag.green { background:rgba(0,186,124,.14); color:var(--green); }
+    .q { font-weight:700; color:var(--fg); margin:0 0 4px; font-size:15px; }
+    .nav { display:flex; gap:18px; flex-wrap:wrap; margin:26px 0 0; font-size:14px; }
+    footer { margin-top:52px; padding-top:24px; border-top:1px solid var(--border); color:var(--dim); font-size:13px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>使用支持</h1>
+    <p class="sub">X Reply Copilot 的使用说明、常见问题和故障排查</p>
+    <div class="nav">
+      <a href="home.html">← 返回首页</a>
+      <a href="privacy-policy.html">隐私政策</a>
+      <a href="https://github.com/skyflybird86/x-reply-copilot/issues" target="_blank" rel="noopener">GitHub Issues</a>
+    </div>
+  </header>
+
+  <h2>快速上手</h2>
+  <div class="card">
+    <h3>1. 配置 AI 接口</h3>
+    <p>打开扩展的设置页（点扩展图标，或侧边栏右上角 ⚙），在「API 配置」里：</p>
+    <ul>
+      <li>选一个服务商预设（自动填好 Endpoint 和模型名），或自己填</li>
+      <li>填入 API Key</li>
+      <li>点「保存全部配置」</li>
+    </ul>
+    <p>Key 只存在你本机的 <code>chrome.storage.local</code>，不会上传。</p>
+  </div>
+
+  <div class="card">
+    <h3>2. 填写你的档案</h3>
+    <p>「我的档案」里四句话：你是谁 / 做过什么 / 在做什么 / 平时怎么说话。</p>
+    <p>不想自己编 → 在「人设模板」下拉里选一个（技术落地派、咨询顾问、独立开发者、内容创作者、产品经理、传统行业老兵、普通人刚入门），选完还能逐句改。</p>
+  </div>
+
+  <div class="card">
+    <h3>3. 开始用</h3>
+    <ul>
+      <li>打开任意推文 → 点扩展图标打开右侧栏</li>
+      <li>点「📥 抓取当前帖子」</li>
+      <li>选互动倾向和生成条数 → 点「✨ 生成 N 条回复」</li>
+      <li>满意就点「复制」，或点「填入回复框」写进 X 的输入框（<strong>不会自动发送</strong>）</li>
+    </ul>
+  </div>
+
+  <h2>常见问题</h2>
+
+  <h3><span class="tag red">抓不到</span> 提示「当前页面没找到推文正文」</h3>
+  <div class="card">
+    <p>按顺序排查：</p>
+    <ol>
+      <li><strong>刷新一下 X 页面</strong> —— 页面是流式渲染的，可能还没加载完</li>
+      <li><strong>确认在推文详情页</strong> —— 在个人主页、搜索结果页、通知页不一定能定位到具体推文</li>
+      <li>还是不行 → 点侧边栏的 <strong>「🔧 诊断」</strong>，把报告发到
+          <a href="https://github.com/skyflybird86/x-reply-copilot/issues" target="_blank" rel="noopener">GitHub Issues</a></li>
+    </ol>
+    <p>诊断报告里有一段「正文候选」，会列出每个候选节点的得分和文本 —— 一眼能看出是抓到了谁。</p>
+  </div>
+
+  <h3><span class="tag red">报错</span> 提示「没有获得 xxx 的访问权限」</h3>
+  <div class="card">
+    <p>这个接口不支持浏览器跨域调用（常见于自建服务、老版本 Ollama）。</p>
+    <p>解决办法：</p>
+    <ul>
+      <li>去设置页点「保存全部配置」，在弹窗里点「允许」</li>
+      <li>或者点浏览器地址栏右侧的扩展图标 →「网站访问权限」→ 手动允许那个域名</li>
+    </ul>
+    <p>用 DeepSeek、OpenAI、硅基流动、OpenRouter、Gemini 这些主流服务<strong>不需要授权</strong>，直接用就行。</p>
+  </div>
+
+  <h3><span class="tag red">报错</span> 提示「Incorrect API key」</h3>
+  <div class="card">
+    <ul>
+      <li>确认 Key 没复制到多余的空格或换行</li>
+      <li>确认 Key 和 Endpoint 是同一家服务商的（DeepSeek 的 Key 不能用在 OpenAI）</li>
+      <li>确认账户还有余额</li>
+    </ul>
+  </div>
+
+  <h3><span class="tag green">功能</span> 生成的评论还是有点 AI 味</h3>
+  <div class="card">
+    <p>人设卡里的「真实经历与筹码」那一段是决定性的 —— 写得越具体，生成结果越像你。</p>
+    <p>另外可以在「③ 额外要求」里加约束，比如：</p>
+    <pre><code>每条评论必须提到一个具体的项目数字或细节。
+不要用「我们」「大家」这种泛指。
+语气偏口语，允许有一两个错别字式的随意感。</code></pre>
+    <p>侧边栏生成后也会自动标出 AI 腔调词，可以照着改。</p>
+  </div>
+
+  <h3><span class="tag green">功能</span> 能只生成 1 条吗？</h3>
+  <div class="card">
+    <p>能。侧边栏「生成条数」切到「1 条」，成本降到三分之一。适合赶时间或者只想快速看一眼的场景。</p>
+  </div>
+
+  <h3><span class="tag green">功能</span> 长文章能抓吗？</h3>
+  <div class="card">
+    <p>能。X Articles（Premium 长文）页面会自动识别，精准抓正文容器、排除侧栏的「相关用户」卡片。</p>
+    <p>几万字的长文，生成时会保留开头和结尾各一段 —— 论点和结论才是回复时最有价值的部分。</p>
+  </div>
+
+  <h3><span class="tag green">功能</span> 会自动发推文吗？</h3>
+  <div class="card">
+    <p><strong>不会。</strong>「填入回复框」只把文字写进 X 的输入框，发送动作完全由你本人点击完成。这是刻意的设计 —— 最后两个字自己改，人味才保得住。</p>
+  </div>
+
+  <h3><span class="tag green">隐私</span> 我的推文会发给谁？</h3>
+  <div class="card">
+    <p>只发给你自己填写的那个 AI 接口。中间没有任何第三方服务器 —— 我们没有服务器，看不到也留不下任何副本。</p>
+    <p>点「生成」之前，抓到的正文只在你本机内存里。</p>
+  </div>
+
+  <h3><span class="tag green">兼容</span> 为什么不用 `activeTab` 权限？</h3>
+  <div class="card">
+    <p>侧边栏需要跨页面保持打开并持续响应你在 X 页面上的操作。<code>activeTab</code> 的授权在页面跳转后就失效了，撑不住「常驻侧边栏」这个交互形态。</p>
+    <p>我们只要 <code>x.com</code> 一个域名的读取权限，比全站权限克制得多。</p>
+  </div>
+
+  <h2>故障排查速查</h2>
+  <div class="card">
+    <table style="width:100%;border-collapse:collapse;font-size:14px">
+      <tr><th style="text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)">现象</th><th style="text-align:left;padding:8px 10px;border-bottom:1px solid var(--border)">先试</th></tr>
+      <tr><td style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--dim)">抓不到正文</td><td style="padding:8px 10px;border-bottom:1px solid var(--border);color:var(--dim)">刷新 X 页面 → 切到详情页 → 点诊断</td></tr>
+      <tr><td style="padding:8px 10px;color:var(--dim)">接口报错 401</td><td style="padding:8px 10px;color:var(--dim)">检查 Key 和 Endpoint 是否同一家</td></tr>
+      <tr><td style="padding:8px 10px;color:var(--dim)">网络请求失败</td><td style="padding:8px 10px;color:var(--dim)">保存配置授权该域名</td></tr>
+      <tr><td style="padding:8px 10px;color:var(--dim)">填入回复框没反应</td><td style="padding:8px 10px;color:var(--dim)">先在 X 上点开「回复」让输入框出现</td></tr>
+      <tr><td style="padding:8px 10px;color:var(--dim)">侧边栏空白</td><td style="padding:8px 10px;color:var(--dim)">扩展管理页点「重新加载」</td></tr>
+    </table>
+  </div>
+
+  <h2>还是没解决？</h2>
+  <div class="card">
+    <p>开个 issue 就行，带上这几样能快很多：</p>
+    <ul>
+      <li>你的 Chrome 版本</li>
+      <li>用的是哪个 AI 接口</li>
+      <li>侧边栏「🔧 诊断」的完整报告</li>
+      <li>如果能复现，附上截图</li>
+    </ul>
+    <p>
+      <a href="https://github.com/skyflybird86/x-reply-copilot/issues" target="_blank" rel="noopener">→ github.com/skyflybird86/x-reply-copilot/issues</a>
+    </p>
+  </div>
+
+  <footer>
+    <p>本扩展为个人开发的开源工具，非 X (Twitter) 官方产品，与 X Corp. 没有任何关联。</p>
+    <p><a href="home.html">← 返回首页</a> · <a href="privacy-policy.html">隐私政策</a></p>
+  </footer>
+
+</div>
+</body>
+</html>

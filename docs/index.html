@@ -3,170 +3,279 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>隐私政策 — X Reply Copilot（真人感回复助手）</title>
+  <title>X Reply Copilot — 真人感回复助手</title>
+  <meta name="description" content="在 X (Twitter) 上写评论，告别 AI 味。读取推文和长文章，生成 3 条像人写的回复建议，可一键填入回复框。纯本地运行，数据不出浏览器。">
   <style>
-    :root { --fg:#1a1a1a; --dim:#5a6472; --bg:#fff; --line:#e5e8eb; --accent:#1d9bf0; }
-    @media (prefers-color-scheme: dark) {
-      :root { --fg:#e7e9ea; --dim:#8b98a5; --bg:#16181c; --line:#2f3336; }
+    :root {
+      --bg: #0f1419; --bg2: #16181c; --bg3: #1c1f23;
+      --border: #2f3336; --fg: #e7e9ea; --dim: #8b98a5;
+      --accent: #1d9bf0; --green: #00ba7c;
     }
     * { box-sizing: border-box; }
     body {
-      margin:0; padding:48px 20px; background:var(--bg); color:var(--fg);
-      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-      font-size:15px; line-height:1.75;
+      margin: 0; background: var(--bg); color: var(--fg);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      line-height: 1.75; font-size: 16px;
     }
-    .wrap { max-width:760px; margin:0 auto; }
-    h1 { font-size:26px; margin:0 0 6px; }
-    .sub { color:var(--dim); font-size:13px; margin:0 0 32px; }
-    h2 { font-size:18px; margin:34px 0 10px; padding-bottom:7px; border-bottom:1px solid var(--line); }
-    h3 { font-size:15px; margin:20px 0 6px; }
-    p, li { margin:9px 0; }
-    ul { padding-left:22px; }
-    .tag {
-      display:inline-block; padding:3px 10px; border-radius:12px; font-size:12px; font-weight:600;
-      background:rgba(29,155,240,.12); color:var(--accent); margin-left:8px; vertical-align:middle;
+    .wrap { max-width: 880px; margin: 0 auto; padding: 0 24px 80px; }
+
+    /* ── Hero ── */
+    header.hero {
+      padding: 72px 0 56px;
+      border-bottom: 1px solid var(--border);
+      display: flex; gap: 28px; align-items: flex-start;
     }
-    .tag.green { background:rgba(0,186,124,.13); color:#00ba7c; }
-    .tag.yellow { background:rgba(255,212,0,.15); color:#a88900; }
-    table { width:100%; border-collapse:collapse; margin:14px 0; font-size:14px; }
-    th, td { border:1px solid var(--line); padding:9px 11px; text-align:left; vertical-align:top; }
-    th { background:rgba(127,127,127,.07); font-weight:600; }
-    code { background:rgba(127,127,127,.13); padding:1px 5px; border-radius:4px; font-size:13px; }
-    .box { border:1px solid var(--line); border-left:3px solid var(--accent); border-radius:8px; padding:14px 16px; margin:16px 0; }
-    .box.green { border-left-color:#00ba7c; }
-    .foot { margin-top:48px; padding-top:18px; border-top:1px solid var(--line); color:var(--dim); font-size:13px; }
-    a { color:var(--accent); }
+    .hero-icon {
+      width: 96px; height: 96px; border-radius: 22px; flex-shrink: 0;
+      box-shadow: 0 8px 32px rgba(29,155,240,.28);
+    }
+    h1 { font-size: 34px; margin: 0 0 10px; letter-spacing: -.3px; line-height: 1.3; }
+    .tagline { font-size: 19px; color: var(--accent); margin: 0 0 14px; font-weight: 600; }
+    .sub { color: var(--dim); margin: 0 0 22px; font-size: 15px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge {
+      font-size: 12px; padding: 4px 11px; border-radius: 12px;
+      background: rgba(29,155,240,.12); color: var(--accent); border: 1px solid rgba(29,155,240,.25);
+    }
+    .badge.gray { background: var(--bg3); color: var(--dim); border-color: var(--border); }
+
+    /* ── CTA ── */
+    .cta { display: flex; gap: 12px; flex-wrap: wrap; margin: 28px 0 0; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 11px 22px; border-radius: 10px; font-size: 15px; font-weight: 600;
+      text-decoration: none; transition: .15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #1a8cd8; }
+    .btn-ghost { background: var(--bg3); color: var(--fg); border: 1px solid var(--border); }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Sections ── */
+    section { padding: 52px 0; border-bottom: 1px solid var(--border); }
+    h2 {
+      font-size: 22px; margin: 0 0 22px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    h2::before {
+      content: ''; width: 4px; height: 20px; background: var(--accent); border-radius: 2px;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 16px; }
+    .card p { margin: 0; color: var(--dim); font-size: 14px; line-height: 1.7; }
+    .card .ico { font-size: 20px; margin-bottom: 8px; display: block; }
+
+    /* ── 提示条 ── */
+    .notice {
+      background: rgba(0,186,124,.08); border: 1px solid rgba(0,186,124,.28);
+      border-radius: 12px; padding: 18px 22px; margin: 24px 0;
+    }
+    .notice strong { color: var(--green); }
+
+    /* ── 表格 ── */
+    table { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 14px; }
+    th, td { border: 1px solid var(--border); padding: 11px 14px; text-align: left; vertical-align: top; }
+    th { background: var(--bg2); font-weight: 600; }
+    td:first-child { color: var(--fg); font-weight: 500; }
+    td { color: var(--dim); }
+
+    /* ── 步骤 ── */
+    .steps { counter-reset: s; padding: 0; list-style: none; }
+    .steps li {
+      counter-increment: s; position: relative; padding: 0 0 22px 46px;
+    }
+    .steps li::before {
+      content: counter(s); position: absolute; left: 0; top: 0;
+      width: 30px; height: 30px; border-radius: 50%;
+      background: var(--accent); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; font-weight: 700;
+    }
+    .steps b { display: block; margin-bottom: 3px; font-size: 15px; }
+    .steps span { color: var(--dim); font-size: 14px; }
+
+    pre {
+      background: var(--bg2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px 18px; overflow-x: auto; font-size: 13px; line-height: 1.6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--dim);
+    }
+    code {
+      background: var(--bg3); padding: 2px 6px; border-radius: 4px;
+      font-size: 13px; font-family: ui-monospace, Menlo, monospace; color: var(--accent);
+    }
+    pre code { background: none; padding: 0; color: inherit; }
+
+    a { color: var(--accent); }
+    ul { padding-left: 22px; }
+    li { margin: 7px 0; color: var(--dim); }
+    li strong { color: var(--fg); }
+
+    footer {
+      padding: 40px 0 0; color: var(--dim); font-size: 13px; line-height: 1.8;
+    }
+    .links { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 16px; }
   </style>
 </head>
 <body>
 <div class="wrap">
 
-  <h1>隐私政策</h1>
-  <p class="sub">X Reply Copilot — 真人感回复助手 · 最后更新：2026 年 12 月 21 日</p>
+  <header class="hero">
+    <img class="hero-icon" src="icons/icon128.png" alt="X Reply Copilot 图标">
+    <div>
+      <h1>X Reply Copilot</h1>
+      <p class="tagline">在 X 上写评论，告别 AI 味</p>
+      <p class="sub">
+        读取推文和长文章，生成 3 条像人写的回复建议 —— 基于你自己的真实经历，而不是通用套话。
+      </p>
+      <div class="badges">
+        <span class="badge">纯本地运行</span>
+        <span class="badge">无账号 · 无服务器</span>
+        <span class="badge">数据不出浏览器</span>
+        <span class="badge gray">支持 X Articles 长文</span>
+      </div>
+    </div>
+  </header>
 
-  <div class="box green">
-    <strong>一句话总结：</strong>本扩展<strong>没有服务器、没有账号、不会收集你的任何数据</strong>。
-    你填的 API Key 只存在你自己浏览器的本地存储里，请求直接从你的浏览器发给你选择的 AI 服务商，
-    中间不经过我们。
+  <div class="cta">
+    <a class="btn btn-primary" href="https://chromewebstore.google.com/detail/x-reply-copilot" target="_blank" rel="noopener">
+      装到 Chrome
+    </a>
+    <a class="btn btn-ghost" href="support.html">使用说明与常见问题</a>
+    <a class="btn btn-ghost" href="privacy-policy.html">隐私政策</a>
   </div>
 
-  <h2>1. 我们收集哪些数据</h2>
+  <section>
+    <h2>解决什么问题</h2>
+    <p>
+      在 X 上回复，最难的不是没观点，是说出来的话一股 AI 味 —— 论正确、语气正确、就是不像人。
+      套话开头、抽象名词堆砌、结尾还要教育别人。
+    </p>
+    <p>
+      这个扩展把「想说的话」变成「说得出的话」：把你的真实经历和说话方式写进人设，
+      再用一套写死的去 AI 味铁律兜底，生成的评论是你自己的语气，而不是模型的语气。
+    </p>
+  </section>
 
-  <p><strong>我们（扩展开发者）不收集任何数据。</strong>扩展没有后端服务器，没有分析统计，没有广告 SDK，
-  没有第三方追踪代码。</p>
+  <section>
+    <h2>核心功能</h2>
+    <div class="grid">
+      <div class="card">
+        <span class="ico">📥</span>
+        <h3>一键抓取当前推文</h3>
+        <p>详情页自动锁定主帖，不会抓错下面的回复。选中了某段文字就优先用选中的部分。</p>
+      </div>
+      <div class="card">
+        <span class="ico">📄</span>
+        <h3>长文章也能读</h3>
+        <p>X Articles 长文页精准抓正文，自动排除侧栏干扰。几万字保留开头和结尾 —— 论点和结论最值钱。</p>
+      </div>
+      <div class="card">
+        <span class="ico">🎭</span>
+        <h3>4 种互动倾向</h3>
+        <p>共鸣 / 干货 / 反驳 / 幽默，一键切换。遇到大 V 吹牛想唱反调，点一下就行。</p>
+      </div>
+      <div class="card">
+        <span class="ico">👤</span>
+        <h3>7 套人设模板</h3>
+        <p>技术落地派、咨询顾问、独立开发者、内容创作者… 懒得配置也能直接用，选完还能逐句改。</p>
+      </div>
+      <div class="card">
+        <span class="ico">✍️</span>
+        <h3>去 AI 味铁律</h3>
+        <p>禁用「赋能」「闭环」这类腔调，禁止空洞吹捧开头，不许爹味说教，每条 40~120 字。</p>
+      </div>
+      <div class="card">
+        <span class="ico">📋</span>
+        <h3>一键填入回复框</h3>
+        <p>写进 X 的回复框，不自动发送。最后两个字你自己改，人味就保住了。</p>
+      </div>
+      <div class="card">
+        <span class="ico">📊</span>
+        <h3>Token 用量可见</h3>
+        <p>累计消耗、输入输出拆分、请求次数、大致花费，一目了然。</p>
+      </div>
+      <div class="card">
+        <span class="ico">🔧</span>
+        <h3>抓不到也能自己查</h3>
+        <p>内置诊断报告：候选节点打分、命中了哪些选择器、真实 DOM 骨架。</p>
+      </div>
+    </div>
+  </section>
 
-  <p>本扩展在你本机处理以下内容，<strong>这些内容不会离开你的设备，除非你主动点击「生成」</strong>：</p>
+  <section>
+    <h2>三步开始用</h2>
+    <ol class="steps">
+      <li>
+        <b>填一个 AI 接口</b>
+        <span>设置页里有 7 个一键预设（DeepSeek、硅基流动、OpenRouter、OpenAI、Gemini、Kimi、本地 Ollama）。
+        也支持任何 OpenAI 格式兼容的服务，自己填地址即可。Key 只存在你本机。</span>
+      </li>
+      <li>
+        <b>填你的四句话</b>
+        <span>你是谁 / 做过什么 / 在做什么 / 平时怎么说话。或者直接选一个模板再改。</span>
+      </li>
+      <li>
+        <b>打开推文，点抓取</b>
+        <span>右侧栏自动出现，选好互动倾向，点「生成 3 条回复」。</span>
+      </li>
+    </ol>
+  </section>
 
-  <table>
-    <tr><th>数据</th><th>来源</th><th>存储位置</th><th>是否离开设备</th></tr>
-    <tr>
-      <td>当前推文正文</td>
-      <td>你打开的 X 页面 DOM</td>
-      <td>仅内存（输入框）</td>
-      <td>是 —— 仅在点「生成」时，发给你配置的 API</td>
-    </tr>
-    <tr>
-      <td>API Key</td>
-      <td>你手动填写</td>
-      <td><code>chrome.storage.local</code>（仅本机）</td>
-      <td>是 —— 作为 Authorization 请求头发给你配置的 API</td>
-    </tr>
-    <tr>
-      <td>人设档案、模型名、Endpoint</td>
-      <td>你手动填写</td>
-      <td><code>chrome.storage.local</code>（仅本机）</td>
-      <td>否</td>
-    </tr>
-  </table>
+  <section>
+    <h2>隐私</h2>
+    <div class="notice">
+      <strong>没有服务器，没有账号，不收集任何数据。</strong>
+      你的 API Key 只存在自己浏览器的本地存储里。请求直接从你的浏览器发给你选的 AI 服务商，中间不经过我们。
+      扩展只在 x.com 上运行，你的推文正文只有在你点「生成」时才会发出去。
+    </div>
+    <p>
+      详细说明见 <a href="privacy-policy.html">隐私政策</a>。
+    </p>
+  </section>
 
-  <h2>2. 数据如何流动</h2>
+  <section>
+    <h2>支持的 AI 接口</h2>
+    <table>
+      <tr><th>服务商</th><th>Endpoint</th><th>说明</th></tr>
+      <tr><td>DeepSeek</td><td><code>api.deepseek.com/v1/chat/completions</code></td><td>便宜够用</td></tr>
+      <tr><td>硅基流动</td><td><code>api.siliconflow.cn/v1/chat/completions</code></td><td>国内直连</td></tr>
+      <tr><td>OpenRouter</td><td><code>openrouter.ai/api/v1/chat/completions</code></td><td>多模型聚合</td></tr>
+      <tr><td>OpenAI</td><td><code>api.openai.com/v1/chat/completions</code></td><td>官方</td></tr>
+      <tr><td>Google Gemini</td><td><code>generativelanguage.googleapis.com/v1beta/openai/chat/completions</code></td><td>OpenAI 兼容模式</td></tr>
+      <tr><td>Moonshot Kimi</td><td><code>api.moonshot.cn/v1/chat/completions</code></td><td>—</td></tr>
+      <tr><td>本地 Ollama</td><td><code>localhost:11434/v1/chat/completions</code></td><td>完全免费</td></tr>
+      <tr><td>其他</td><td>任意 OpenAI 兼容地址</td><td>自己填</td></tr>
+    </table>
+  </section>
 
-  <ol>
-    <li>你在设置页填写 AI 接口地址、API Key、模型名，并点击「保存配置」。</li>
-    <li>你打开一条推文，点击侧边栏「抓取当前帖子」。扩展读取该页面上推文的正文，
-        显示在侧边栏输入框里，<strong>此时还没有任何网络请求</strong>。</li>
-    <li>你点击「生成 3 条回复」。扩展把推文正文 + 你填写的人设档案，组成请求，
-        <strong>直接从你的浏览器发往你在设置页填写的那个 API 地址</strong>。</li>
-    <li>模型返回的文字显示在侧边栏。你可以选择复制，或填入 X 的回复框（<strong>不会自动发送</strong>）。</li>
-  </ol>
+  <section>
+    <h2>开源</h2>
+    <p>
+      代码完全开源，欢迎看、改、提 issue：
+      <a href="https://github.com/skyflybird86/x-reply-copilot" target="_blank" rel="noopener">github.com/skyflybird86/x-reply-copilot</a>
+    </p>
+    <p>
+      如果你在用中发现 X 又改版导致抓不到，点侧边栏的「🔧 诊断」把报告发到 issue，
+      我们会照着真实 DOM 改选择器 —— 这比猜快得多。
+    </p>
+  </section>
 
-  <div class="box">
-    <strong>关键点：</strong>我们没有自己的服务器。你的推文内容从浏览器到你选定的 AI 服务商，
-    是一次直接请求，我们看不到也留不下任何副本。
-  </div>
-
-  <h3>AI 服务商能看到什么</h3>
-  <p>你选择的 API 服务商（如 DeepSeek、OpenAI、Google、硅基流动、Ollama 等）会收到
-  <strong>你点击「生成」那一刻的推文正文和人设档案</strong>。它们各自的数据处理规则适用，
-  请参考你所选服务商的隐私政策。</p>
-
-  <h2>3. 权限说明</h2>
-
-  <table>
-    <tr><th>权限</th><th>用途</th><th>为什么必须</th></tr>
-    <tr>
-      <td><code>sidePanel</code></td>
-      <td>在浏览器右侧显示扩展面板</td>
-      <td>这是扩展的核心界面</td>
-    </tr>
-    <tr>
-      <td><code>storage</code></td>
-      <td>保存你的 API Key、人设、模型配置</td>
-      <td>配置需要跨会话保留；只存在本机</td>
-    </tr>
-    <tr>
-      <td><code>activeTab</code> + <code>scripting</code></td>
-      <td>在你点击「抓取」时读取当前 X 页面的推文正文</td>
-      <td>只在你主动点击时访问当前页</td>
-    </tr>
-    <tr>
-      <td><code>https://x.com/*`、`https://twitter.com/*</code></td>
-      <td>在 X 页面注入提取脚本、识别推文、定位回复框</td>
-      <td>扩展只对 X 站点工作</td>
-    </tr>
-    <tr>
-      <td>可选：<code>https://*/*</code>、<code>http://*/*</code></td>
-      <td>调用你填写的 AI 接口</td>
-      <td><strong>安装时不申请。</strong>你在设置页保存配置时，Chrome 会弹窗询问是否允许访问
-          <em>你填的那一个域名</em>，只批准那一个即可。换接口时旧权限会自动撤销</td>
-    </tr>
-  </table>
-
-  <h2>4. 我们不做什么</h2>
-  <ul>
-    <li>不收集、不上传你的浏览历史</li>
-    <li>不跟踪你在 X 上的行为或阅读偏好</li>
-    <li>不插入广告、不做联盟营销</li>
-    <li>不使用第三方分析统计（Google Analytics 等）</li>
-    <li>不读取 X 之外的任何网站内容</li>
-    <li><strong>不自动发送任何推文</strong> —— 填入回复框后，发送动作完全由你本人完成</li>
-    <li>不从远程服务器加载或执行代码，所有逻辑都打包在扩展内</li>
-  </ul>
-
-  <h2>5. 数据保留与删除</h2>
-  <ul>
-    <li><strong>本地配置</strong>（API Key、人设等）：保存在 <code>chrome.storage.local</code>，
-        直到你删除扩展、或在设置页清除、或点击「撤销所有接口权限」。卸载扩展即彻底删除。</li>
-    <li><strong>推文正文</strong>：仅存在于侧边栏输入框的内存中，关闭面板即消失，不落盘。</li>
-    <li><strong>AI 服务商侧的记录</strong>：由你选择的服务商按其自身政策处理，本扩展无法控制。</li>
-  </ul>
-
-  <p>想清除全部本地数据：在 <code>chrome://extensions/</code> 找到本扩展 → 卡片上的「详细信息」→
-  「移除」扩展，或直接点「卸载」。</p>
-
-  <h2>6. 儿童隐私</h2>
-  <p>本扩展不面向 13 岁以下儿童，也不会有意收集儿童的个人信息。</p>
-
-  <h2>7. 变更</h2>
-  <p>政策如有变更，会在本页更新并修改顶部的「最后更新」日期。涉及数据处理方式的实质性变更会在扩展更新说明中提示。</p>
-
-  <h2>8. 联系</h2>
-  <p>隐私相关问题或数据删除请求，请通过本扩展在 Chrome 商店页面的联系方式反馈。</p>
-
-  <div class="foot">
-    <p><strong>本扩展为个人开发的开源工具，非 X (Twitter) 官方产品，与 X Corp. 没有任何关联。</strong></p>
-    <p>X Reply Copilot — 真人感回复助手</p>
-  </div>
+  <footer>
+    <div class="links">
+      <a href="support.html">使用支持</a>
+      <a href="privacy-policy.html">隐私政策</a>
+      <a href="https://github.com/skyflybird86/x-reply-copilot" target="_blank" rel="noopener">GitHub 源码</a>
+    </div>
+    <p>
+      本扩展为个人开发的开源工具，非 X (Twitter) 官方产品，与 X Corp. 没有任何关联。<br>
+      © 2026 X Reply Copilot
+    </p>
+  </footer>
 
 </div>
 </body>
