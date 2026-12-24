@@ -688,6 +688,28 @@ function formatDebug(d) {
     lines.push(`[${i + 1}] id=${s.statusId} @${s.handle} via=${s.textStrategy}`);
     lines.push('    ' + (s.textPreview || '(空)'));
   });
+
+  // 正文候选分析 —— 抓错时最关键的一段
+  if ((d.candidates || []).length) {
+    lines.push('');
+    lines.push('---- 正文候选（按得分排序，第一名就是被选中的）----');
+    d.candidates.forEach((c, i) => {
+      lines.push(
+        `#${i + 1} 分${c.score} ${c.tag}${c.testid ? ' testid=' + c.testid : ''}` +
+          `${c.inUserInfo ? ' [用户信息区]' : ''} len=${c.len}`
+      );
+      lines.push(`    via ${c.selector}`);
+      if (c.cls) lines.push(`    class="${c.cls}"`);
+      lines.push(`    ${c.text}`);
+    });
+  }
+
+  if (d.skeleton) {
+    lines.push('');
+    lines.push('---- DOM 骨架（第一条推文）----');
+    lines.push(d.skeleton);
+  }
+
   if ((d.langNodes || []).length) {
     lines.push('');
     lines.push('---- 页面 lang 节点（新布局正文线索）----');

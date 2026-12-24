@@ -39,6 +39,8 @@
       'div[lang]',
       'span[dir="auto"]',
       'p[lang]',
+      'p',
+      'article p',
     ],
     replyButtons: [
       '[data-testid="reply"]',
@@ -61,6 +63,14 @@
     ],
     socialContext: ['[data-testid="socialContext"]'],
     quoteTweet: ['[data-testid="quoteTweet"]'],
+    // 用户信息区 —— 这里的文本是用户名/显示名，绝不是正文
+    userInfo: [
+      '[data-testid="User-Name"]',
+      '[data-testid="UserAvatar"]',
+      '[data-testid="Tweet-User-Avatar"]',
+      '[data-testid="UserCell"]',
+      '[data-testid="UserProfile"]',
+    ],
   };
 
   /** 用户点了哪条推文的「回复」按钮 —— 这就是回复目标（跨注入持久） */
@@ -74,6 +84,24 @@
     if (!el) return '';
     const t =
       el.innerText != null && el.innerText !== '' ? el.innerText : el.textContent || '';
+    return t.replace(/\s+\n/g, '\n').trim();
+  }
+
+  /**
+   * 取正文文本，但排除纯链接内容（话题标签、@提及、媒体链接）
+   *
+   * 推文正文常带 #话题 和 @提及，这些是链接节点。
+   * 直接用 innerText 会把它们也拼进来，读起来像"正文#AI"。
+   */
+  function bodyTextOf(el) {
+    if (!el) return '';
+    const clone = el.cloneNode(true);
+    // 去掉纯链接节点（内部没有其他文本节点的）
+    clone.querySelectorAll('a').forEach((a) => {
+      const onlyLink = a.querySelector('a') === null;
+      if (onlyLink) a.remove();
+    });
+    const t = clone.innerText != null && clone.innerText !== '' ? clone.innerText : clone.textContent || '';
     return t.replace(/\s+\n/g, '\n').trim();
   }
 
@@ -181,7 +209,20 @@
     }
   }
 
+  /**
+   * 取出推文正文
+   *
+   * ⚠️ 不能靠"选择器顺序 + 第一个命中就 return"：
+   *    X 的用户名/显示名也带 lang 属性，div[lang] 会先命中用户信息，
+   *    正文根本没机会被取到（实测复现过）。
+   *
+   * 正确做法：所有候选都收上来，用"像不像正文"打分，选最高分的。
+   */
   function getTweetText(article) {
+    // 收集所有候选节点（跨所有选择器）
+    const candidates = [];
+    const seen = new Set();
+
     for (const sel of SELECTORS.texts) {
       let nodes = [];
       try {
@@ -190,31 +231,91 @@
         continue;
       }
       if (!nodes.length) continue;
-
-      // 排除引用推文；全被排除说明这本身就是引用推文，不该有正文
-      const own = nodes.filter((n) => !isQuoteContent(n, article));
-      if (!own.length) continue;
-
-      const parts = [];
-      for (const n of own) {
-        const t = textOf(n);
-        if (!t) continue;
-        if (parts.some((p) => p.includes(t))) continue; // 父子同时命中只留父
-        parts.push(t);
-      }
-      const text = parts.join('\n').trim();
-      if (text) {
-        strategyHits['TEXT:' + sel] = (strategyHits['TEXT:' + sel] || 0) + 1;
-        return { text, strategy: sel };
+      strategyHits['TEXT:' + sel] = (strategyHits['sel:' + sel] ? strategyHits['sel:' + sel] : 0) + nodes.length;
+      for (const n of nodes) {
+        if (seen.has(n)) continue;
+        // 排除引用推文内的节点
+        if (isQuoteContent(n, article)) continue;
+        seen.add(n);
+        candidates.push({ node: n, selector: sel });
       }
     }
 
+    // 打分选出最像正文的
+    const scored = candidates
+      .map((c) => ({ ...c, ...scoreCandidate(c.node, article) }))
+      .filter((c) => c.text && c.score > 0)
+      .sort((a, b) => b.score - a.score);
+
+    if (scored.length) {
+      const best = scored[0];
+      strategyHits['TEXT:' + best.selector] = (strategyHits['TEXT:' + best.selector] || 0) + 1;
+      return { text: best.text, strategy: best.selector };
+    }
+
+    // 终极兜底
     const guess = guessTextInArticle(article);
     if (guess) {
       strategyHits['TEXT:__guess__'] = (strategyHits['TEXT:__guess__'] || 0) + 1;
       return { text: guess, strategy: '__guess__' };
     }
     return { text: '', strategy: null };
+  }
+
+  /**
+   * 给候选节点打分：越像"推文正文"分越高
+   *
+   * 判据（按权重）：
+   *  - 长度：正文一般 10~1000 字，用户名只有几个字
+   *  - 位置：不在用户信息/社交上下文容器里
+   *  - 结构：正文一般是块级容器（div/p），用户名多是 span/a
+   *  - 精确选择器命中：[data-testid="tweetText"] 是强信号
+   */
+  function scoreCandidate(node, article) {
+    const text = bodyTextOf(node);
+    if (!text) return { text: '', score: 0 };
+
+    let score = 0;
+
+    // 长度权重：正文越长越可能是正文（对数增长，避免超长文本过度加分）
+    const len = text.length;
+    if (len >= 8) score += Math.min(40, Math.log2(len) * 8);
+    if (len >= 20) score += 20;
+    if (len >= 40) score += 20;
+
+    // 用户信息区里的直接判负分
+    if (isInsideAny(node, SELECTORS.userInfo)) {
+      score -= 100;
+    }
+
+    // 社交上下文（"回复 @某某"、"转推"）减分
+    if (isInsideAny(node, SELECTORS.socialContext)) {
+      score -= 60;
+    }
+
+    // 交互按钮减分
+    if (node.closest && node.closest('button, [role="button"]')) {
+      score -= 50;
+    }
+
+    // 纯超链接内容（话题标签、@提及）减分 —— 正文通常有完整句子
+    if (node.tagName === 'A') score -= 25;
+
+    // 结构信号：正文一般是块级
+    if (node.tagName === 'DIV' || node.tagName === 'P') score += 8;
+
+    // 精确 testid 是强信号
+    if (node.getAttribute && node.getAttribute('data-testid') === 'tweetText') {
+      score += 60;
+    }
+
+    // class 里带 text-body / text-lead / post-text 的是新布局正文
+    const cls = (node.getAttribute && node.getAttribute('class')) || '';
+    if (/whitespace-pre-wrap|text-body|text-lead|post-text|tweet-text/i.test(cls)) {
+      score += 30;
+    }
+
+    return { text, score };
   }
 
   function extractTweet(article) {
@@ -228,6 +329,7 @@
         !!article.querySelector('[data-testid="tweetPhoto"], [data-testid="videoPlayer"]') ||
         !!article.querySelector('img[src*="twimg.com/media"], video');
     } catch (_) {}
+    const truncated = isTruncated(article);
     return {
       id,
       handle,
@@ -235,9 +337,80 @@
       text,
       textStrategy: strategy,
       url: id && handle ? `https://x.com/${handle}/status/${id}` : location.href,
-      isTruncated: !!article.querySelector('[data-testid="tweet-text-show-more-link"]'),
+      isTruncated: truncated,
       hasMedia,
     };
+  }
+
+  /**
+   * 判断正文是否被折叠（"Show more"）
+   * 折叠时 DOM 里只有前半段，生成的回复会跑偏 —— 所以要尽量展开
+   */
+  function isTruncated(article) {
+    try {
+      if (article.querySelector('[data-testid="tweet-text-show-more-link"]')) return true;
+      // 新布局：展开链接可能是纯文本或带 aria 标签
+      const links = Array.from(article.querySelectorAll('a[href*="/status/"]'));
+      for (const a of links) {
+        const t = textOf(a).toLowerCase();
+        if (!t) continue;
+        if (/show more|显示更多|展开|阅读全文|更多内容|see more|read more/.test(t)) {
+          return true;
+        }
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /**
+   * 展开折叠的长推文
+   *
+   * 注意：X 的 "Show more" 在时间线上是跳转到详情页的链接（不能点，会导航走）。
+   * 只有详情页里它才是就地展开。所以只在详情页展开，且用完后恢复 URL。
+   */
+  function tryExpand(article) {
+    try {
+      const isDetail = !!getDetailStatusId();
+      if (!isDetail) return false;
+
+      // 找展开链接：优先 testid，其次文本匹配
+      let btn = article.querySelector('[data-testid="tweet-text-show-more-link"]');
+      if (!btn) {
+        const links = Array.from(article.querySelectorAll('a, span, div'));
+        for (const el of links) {
+          const t = textOf(el).toLowerCase();
+          if (!t || t.length > 20) continue;
+          if (/^(show more|显示更多|展开|阅读全文|see more|read more)$/.test(t)) {
+            btn = el;
+            break;
+          }
+        }
+      }
+      if (!btn) return false;
+
+      const before = bodyTextOf(article);
+      const urlBefore = location.href;
+
+      btn.click();
+
+      // 展开是同步 DOM 变化，通常一帧就够；给一点余量
+      const deadline = Date.now() + 300;
+      while (Date.now() < deadline) {
+        const after = bodyTextOf(article);
+        if (after.length > before.length) {
+          // 有些实现会改 URL，滚回去
+          if (location.href !== urlBefore) {
+            try { history.replaceState(history.state, '', urlBefore); } catch (_) {}
+          }
+          return true;
+        }
+      }
+      return false;
+    } catch (_) {
+      return false;
+    }
   }
 
   function getArticles() {
@@ -247,6 +420,20 @@
   function getDetailStatusId() {
     const m = location.pathname.match(/\/status\/(\d+)/);
     return m ? m[1] : null;
+  }
+
+  /**
+   * 提取推文，必要时先展开折叠的长文
+   * 折叠状态下 DOM 里只有前半段，直接拿去生成回复会跑偏
+   */
+  function extractTweetExpanded(article) {
+    if (!article) return null;
+    try {
+      if (isTruncated(article)) {
+        tryExpand(article);
+      }
+    } catch (_) {}
+    return extractTweet(article);
   }
 
   function findMainTweet() {
@@ -259,10 +446,10 @@
           Array.from(a.querySelectorAll(`a[href*="/status/${detailId}"]`)).length > 0
         );
         if (!hit) hit = articles.find((a) => getStatusId(a) === detailId);
-        if (hit) return extractTweet(hit);
+        if (hit) return extractTweetExpanded(hit);
         // 再退一步：页面上第一条有正文的推文
         for (const a of articles) {
-          const t = extractTweet(a);
+          const t = extractTweetExpanded(a);
           if (t && t.text) return t;
         }
         return null;
@@ -281,7 +468,7 @@
       const scored = pool
         .map(({ a, r }) => ({ a, dist: Math.abs(r.top + r.height / 2 - mid) }))
         .sort((x, y) => x.dist - y.dist);
-      return extractTweet(scored[0].a);
+      return extractTweetExpanded(scored[0].a);
     } catch (e) {
       console.warn('[XRC] findMainTweet failed:', e);
       return null;
@@ -308,7 +495,7 @@
     if (window.__XRC_REPLY_TARGET__) {
       const hit = articles.find((a) => getStatusId(a) === window.__XRC_REPLY_TARGET__);
       if (hit) {
-        const t = extractTweet(hit);
+        const t = extractTweetExpanded(hit);
         if (t && t.text) return t;
       }
     }
@@ -492,6 +679,41 @@
     return { success: true };
   }
 
+  /**
+   * 分析正文候选：所有被选中的节点 + 它们的打分 + 文本预览
+   * 抓错时看这个就知道是哪个候选赢了、为什么赢
+   */
+  function analyzeCandidates(article) {
+    const out = [];
+    const seen = new Set();
+    for (const sel of SELECTORS.texts) {
+      let nodes = [];
+      try {
+        nodes = Array.from(article.querySelectorAll(sel));
+      } catch (_) {
+        continue;
+      }
+      for (const n of nodes) {
+        if (seen.has(n)) continue;
+        if (isQuoteContent(n, article)) continue;
+        seen.add(n);
+        const s = scoreCandidate(n, article);
+        if (!s.text) continue;
+        out.push({
+          selector: sel,
+          tag: n.tagName,
+          testid: n.getAttribute('data-testid') || '',
+          cls: ((n.getAttribute('class') || '') || '').slice(0, 60),
+          score: s.score,
+          len: s.text.length,
+          text: s.text.slice(0, 50),
+          inUserInfo: isInsideAny(n, SELECTORS.userInfo),
+        });
+      }
+    }
+    return out.sort((a, b) => b.score - a.score).slice(0, 8);
+  }
+
   function diagnose() {
     const arts = getArticles();
     const samples = [];
@@ -532,6 +754,19 @@
         text: textOf(n).slice(0, 60),
       }));
 
+    // 正文候选分析：抓错时看这个就知道哪个候选赢了
+    const candidates = arts.length ? analyzeCandidates(arts[0]) : [];
+
+    // article 的 DOM 骨架（去掉了长文本，保留标签结构）
+    let skeleton = '';
+    try {
+      if (arts.length) {
+        skeleton = (arts[0].outerHTML || '')
+          .replace(/>[^<]{25,}</g, '>…</')  // 长文本压成省略号
+          .slice(0, 900);
+      }
+    } catch (_) {}
+
     const bodyText = (document.body && document.body.innerText) || '';
 
     return {
@@ -543,6 +778,8 @@
       articleSelectorUsed: matchFirst(SELECTORS.articles).selector,
       composerFound: !!findComposer(),
       composerSelectorUsed: matchFirst(SELECTORS.composers).selector,
+      candidates,
+      skeleton,
       bodyTextLen: bodyText.length,
       bodyPreview: bodyText.slice(0, 150),
       strategyCounts,
