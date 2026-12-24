@@ -26,6 +26,19 @@
 | 权限说明 | ✅ | `store/listing.md` |
 | 隐私政策 | ✅ 已上线 | https://skyflybird86.github.io/x-reply-copilot/ |
 | 截图 1280×800 | ✅ 5 张已处理 | `store/screenshots/` |
+| 小型宣传图块 440×280 | ✅ 已生成 | `store/promo/` |
+| 最大型宣传图块 1400×560 | ✅ 已生成 | `store/promo/` |
+
+### 宣传图块
+
+`store/promo/` 下各有一份 PNG（24 位无 alpha）和 JPEG：
+
+| 尺寸 | 文件 | 后台字段 | 建议 |
+|---|---|---|---|
+| 440×280 | `small-promo-tile.png` | 小型宣传图块 | ✅ 建议做，搜索结果页用 |
+| 1400×560 | `extra-large-promo-tile.png` | 最大型宣传图块 | ⭕ 可选，详情页顶部横幅 |
+
+重新生成：`node tools/make-promo-tiles.mjs`
 
 ### 截图说明
 
