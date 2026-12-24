@@ -112,6 +112,32 @@
   }
 
   /**
+   * 这段文本是不是「用户简介」（不是正文）
+   *
+   * 长文页和推文页侧栏的「相关用户」卡片，文本特征是：
+   *   - 以 "- " 开头的列表（"- I help business..." / "• Cofounder"）
+   *   - 几乎都是链接
+   *   - 短（< 500 字）
+   *   - 包含 "Cofounder / Building / @xxx / link" 这类词
+   *
+   * 命中即视为「抓错了」，调用方应该放弃这个候选。
+   */
+  function isUserBioText(text) {
+    if (!text) return false;
+    const t = text.trim();
+    // 太长的肯定是正文不是简介
+    if (t.length > 500) return false;
+    // 短文本 + 大量 "- " 列表项 = 用户简介
+    const bullets = (t.match(/^\s*[-•]\s+/gm) || []).length;
+    if (bullets >= 2 && t.length < 300) return true;
+    // 典型简介关键词
+    if (/\b(Cofounder|Building|Founder|@\w+|link in bio|Link in bio)\b/i.test(t) && bullets >= 1) {
+      return true;
+    }
+    return false;
+  }
+
+  /**
    * 取正文文本，但排除纯链接内容（话题标签、@提及、媒体链接）
    *
    * 推文正文常带 #话题 和 @提及，这些是链接节点。
@@ -448,17 +474,61 @@
 
   /**
    * 是否是 X Articles 长文章页
-   * 两种判据（任一成立即可）：
+   * 判据（任一成立即可）：
    *  1. URL 形态：/i/article/<id> 或 /<user>/article/<id>
-   *  2. 页面里存在 twitterArticleReadView 容器（URL 形态可能变，DOM 更可靠）
+   *  2. 页面里存在 twitterArticleReadView 容器
+   *  3. 页面存在「长文标题块」——长文标题是带粗体/大字号的 h1/h2 容器，
+   *     普通推文页不会有这种结构。X 经常改 testid，用 DOM 特征比 testid 稳。
    */
   function isArticlePage() {
     if (/\/(i\/)?article\/\d+/i.test(location.pathname)) return true;
     if (/\/articles?\/\d+/i.test(location.pathname)) return true;
     try {
-      return !!matchFirst(SELECTORS.articleView).nodes.length;
+      if (matchFirst(SELECTORS.articleView).nodes.length) return true;
+    } catch (_) {}
+    try {
+      // 长文标题特征：h1/h2 文本长度 > 15，且页面里没有 tweetText（推文页才会有）
+      const headings = Array.from(
+        document.querySelectorAll('h1, h2, [data-testid="twitter-article-title"]')
+      ).filter((el) => textOf(el).trim().length > 15);
+      const hasTweetText = !!document.querySelector('[data-testid="tweetText"]');
+      return headings.length > 0 && !hasTweetText;
     } catch (_) {
       return false;
+    }
+  }
+
+  /**
+   * 找长文正文容器（兜底）
+   *
+   * 当 twitterArticleReadView testid 失效时，用「页面上文本最长的那个
+   * 非侧栏容器」作为正文容器。关键是排除「相关用户」这种小卡片：
+   *   - 侧栏卡片文本通常 < 300 字
+   *   - 长文正文容器文本通常 > 500 字
+   */
+  function findArticleViewFallback() {
+    try {
+      // 候选：所有 article / div，但要带 lang 属性才可能是正文容器
+      const cands = Array.from(
+        document.querySelectorAll('article, div[lang], section[lang]')
+      ).filter((el) => {
+        // 排除明显的侧栏/用户卡片
+        if (isInsideAny(el, SELECTORS.userInfo)) return false;
+        if (el.closest && el.closest('[data-testid="UserCell"], aside')) return false;
+        return true;
+      });
+      let best = null;
+      let bestLen = 0;
+      for (const el of cands) {
+        const t = bodyTextOf(el);
+        if (t.length > bestLen && t.length > 300) {
+          bestLen = t.length;
+          best = el;
+        }
+      }
+      return best;
+    } catch (_) {
+      return null;
     }
   }
 
@@ -471,14 +541,23 @@
    */
   function extractArticle() {
     try {
-      // 1) 找正文容器
-      const view = matchFirst(SELECTORS.articleView).nodes[0];
+      // 1) 找正文容器：先试 testid，找不到再用兜底
+      let view = matchFirst(SELECTORS.articleView).nodes[0];
+      if (!view) {
+        view = findArticleViewFallback();
+        if (view) strategyHits['ARTICLE:fallback-view'] = 1;
+      }
       if (!view) return null;
 
       // 2) 标题
       let title = '';
       const titleEl = matchFirst(SELECTORS.articleTitle).nodes[0];
       if (titleEl) title = textOf(titleEl).trim();
+      // 如果标题是 h1/h2 但在兜底视图外面，也单独找一次
+      if (!title) {
+        const h = view.querySelector('h1, h2, [data-testid="twitter-article-title"]');
+        if (h) title = textOf(h).trim();
+      }
 
       // 3) 正文：优先 longform-* 块（保留顺序和段落结构）
       const blocks = [];
@@ -592,7 +671,7 @@
       //    不优先的话会退到通用 article 选择器，抓到侧栏「相关用户」卡片
       if (isArticlePage()) {
         const art = extractArticle();
-        if (art && art.text) return art;
+        if (art && art.text && !isUserBioText(art.text)) return art;
         // 容器没找到 → 可能是 URL 变了但页面确实是文章，继续往下试
       }
       const detailId = getDetailStatusId();
@@ -603,11 +682,14 @@
           Array.from(a.querySelectorAll(`a[href*="/status/${detailId}"]`)).length > 0
         );
         if (!hit) hit = articles.find((a) => getStatusId(a) === detailId);
-        if (hit) return extractTweetExpanded(hit);
+        if (hit) {
+          const t = extractTweetExpanded(hit);
+          if (t && t.text && !isUserBioText(t.text)) return t;
+        }
         // 再退一步：页面上第一条有正文的推文
         for (const a of articles) {
           const t = extractTweetExpanded(a);
-          if (t && t.text) return t;
+          if (t && t.text && !isUserBioText(t.text)) return t;
         }
         return null;
       }
@@ -625,7 +707,11 @@
       const scored = pool
         .map(({ a, r }) => ({ a, dist: Math.abs(r.top + r.height / 2 - mid) }))
         .sort((x, y) => x.dist - y.dist);
-      return extractTweetExpanded(scored[0].a);
+      for (const { a } of scored) {
+        const t = extractTweetExpanded(a);
+        if (t && t.text && !isUserBioText(t.text)) return t;
+      }
+      return null;
     } catch (e) {
       console.warn('[XRC] findMainTweet failed:', e);
       return null;
