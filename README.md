@@ -18,7 +18,11 @@
 > **要发布到商店？** 看 [PUBLISH.md](PUBLISH.md)。物料已备好：
 > `store/listing.md`（商店文案 + 权限说明）、`store/privacy-policy.html`（隐私政策）、
 > `dist/*.zip`（打包产物）。
-> **隐私政策已上线**：https://skyflybird86.github.io/x-reply-copilot/
+> **官网已上线**：
+> 主页 `https://skyflybird86.github.io/x-reply-copilot/` ·
+> 支持页 `.../support.html` ·
+> 隐私政策 `.../privacy-policy.html`
+> （源码在 `docs/`，改完跑 `node tools/deploy-pages.mjs` 同步）
 
 ---
 

@@ -29,14 +29,37 @@ function run(cmd, args, opts = {}) {
 // 1. 生成 docs/
 fs.mkdirSync(DOCS, { recursive: true });
 
+// 隐私政策（从 store/ 同步，源头唯一）
 const privacy = fs.readFileSync(path.join(ROOT, 'store', 'privacy-policy.html'), 'utf8');
-fs.writeFileSync(path.join(DOCS, 'index.html'), privacy);
 fs.writeFileSync(path.join(DOCS, 'privacy-policy.html'), privacy);
 
-// 2. 加一个跳转页，方便别人用 /privacy-policy.html 直接访问
+// 项目主页 + 支持页（手写，docs/ 是它们的源头）
+for (const f of ['home.html', 'support.html']) {
+  const src = path.join(DOCS, f);
+  if (!fs.existsSync(src)) continue;
+}
+
+// 首页 = 项目主页（商店后台的「首页网址」指向这里）
+if (fs.existsSync(path.join(DOCS, 'home.html'))) {
+  fs.copyFileSync(path.join(DOCS, 'home.html'), path.join(DOCS, 'index.html'));
+}
+
+// 图标（主页引用）
+const iconsOut = path.join(DOCS, 'icons');
+if (!fs.existsSync(iconsOut)) fs.mkdirSync(iconsOut, { recursive: true });
+for (const f of ['icon128.png', 'icon48.png', 'icon16.png']) {
+  const src = path.join(ROOT, 'icons', f);
+  if (fs.existsSync(src)) fs.copyFileSync(src, path.join(iconsOut, f));
+}
+
+// 2. 目录说明
 fs.writeFileSync(
   path.join(DOCS, 'README.md'),
-  `# 隐私政策\n\n- [隐私政策（中文）](./index.html)\n\n这是 GitHub Pages 的发布目录，由 \`store/privacy-policy.html\` 自动同步生成。\n`
+  `# X Reply Copilot 官网（GitHub Pages）\n\n` +
+    `- [项目主页](./index.html) —— 商店后台的「首页网址」填 https://skyflybird86.github.io/x-reply-copilot/\n` +
+    `- [使用支持](./support.html) —— 商店后台的「支持信息页面网址」\n` +
+    `- [隐私政策](./privacy-policy.html) —— 商店后台的「隐私政策」\n\n` +
+    `这些页面由 \`tools/deploy-pages.mjs\` 部署。\n`
 );
 
 // 3. 提交并推送
@@ -81,28 +104,41 @@ try {
 // 5. 等构建并验证
 console.log('等待 Pages 构建…');
 const url = PAGES_URL;
-let ok = false;
+const PAGES_TO_CHECK = [
+  { path: '', must: 'X Reply Copilot', label: '主页' },
+  { path: 'privacy-policy.html', must: '隐私政策', label: '隐私政策' },
+  { path: 'support.html', must: '使用支持', label: '支持页' },
+];
+
+let okCount = 0;
 for (let i = 0; i < 20; i++) {
   await new Promise((r) => setTimeout(r, 3000));
-  try {
-    const res = await fetch(url, { redirect: 'follow' });
-    if (res.ok) {
+  let allOk = true;
+  for (const p of PAGES_TO_CHECK) {
+    try {
+      const res = await fetch(url + p.path, { redirect: 'follow' });
+      if (!res.ok) { allOk = false; continue; }
       const html = await res.text();
-      if (html.includes('隐私政策')) {
-        ok = true;
-        break;
-      }
+      if (!html.includes(p.must)) { allOk = false; continue; }
+    } catch (_) {
+      allOk = false;
     }
-  } catch (_) {}
+  }
+  if (allOk) { okCount = PAGES_TO_CHECK.length; break; }
   process.stdout.write('.');
 }
 console.log('');
 
-if (ok) {
+if (okCount) {
   console.log('\n✅ 部署成功');
-  console.log('   隐私政策 URL:', url);
-  console.log('   备用 URL    :', url + 'privacy-policy.html');
-  console.log('\n把这个 URL 填到 Chrome Web Store 后台的「隐私政策」字段。');
+  console.log('');
+  console.log('   商店后台字段对应关系：');
+  console.log('   ┌ 隐私政策         → ' + url + 'privacy-policy.html');
+  console.log('   ├ 首页网址         → ' + url);
+  console.log('   └ 支持信息页面网址 → ' + url + 'support.html');
+  console.log('');
+  console.log('   ⚠️  「官方网址」需要的是已在 Google 注册的网站（Search Console 验证过），');
+  console.log('      github.io 子域不算 —— 见 PUBLISH.md 的说明。');
 } else {
   console.log('\n⚠️  还没能访问。GitHub Pages 首次构建通常需要 1~3 分钟，稍后再试。');
   console.log('   目标 URL:', url);
