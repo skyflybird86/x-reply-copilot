@@ -116,6 +116,11 @@ body {
   justify-content: flex-end;
 }
 
+.row-between {
+  justify-content: space-between;
+  align-items: center;
+}
+
 .section-label {
   font-size: 11px;
   color: var(--text-dim);
@@ -761,6 +766,100 @@ body {
   color: var(--text-dim);
   line-height: 1.6;
   margin-top: 10px;
+}
+
+/* ---------- 人设模板 ---------- */
+.preset-desc {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 7px;
+  line-height: 1.6;
+  min-height: 16px;
+}
+
+/* ---------- Token 用量 ---------- */
+.usage-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 4px 0 14px;
+}
+
+.usage-cell {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 11px 6px;
+  text-align: center;
+}
+
+.usage-num {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1.3;
+  word-break: break-all;
+}
+
+.usage-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin-top: 3px;
+}
+
+.usage-extra {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.usage-extra > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 11px;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.usage-extra > div:last-child {
+  border-bottom: none;
+}
+
+.usage-extra > div > span:first-child {
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+.usage-extra > div > span:last-child {
+  text-align: right;
+  word-break: break-all;
+}
+
+.usage-note {
+  font-size: 11px;
+  color: var(--text-dim);
+  line-height: 1.6;
+  margin-top: 10px;
+}
+
+/* ---------- 侧边栏用量芯片 ---------- */
+.usage-chip {
+  font-size: 10px;
+  color: var(--text-dim);
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 2px 9px;
+  cursor: pointer;
+  transition: 0.15s;
+  white-space: nowrap;
+}
+
+.usage-chip:hover {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .opt-save-bar {

@@ -11,10 +11,12 @@ import {
   AI_TONE_WORDS,
   LEN_MIN,
   LEN_MAX,
+  REPLY_COUNTS,
   countChars,
 } from './shared/config.js';
 import { buildSystemPrompt, buildUserPrompt, parseResults, detectToneIssues } from './shared/prompt.js';
 import { hasPermissionFor, endpointToPattern } from './shared/permissions.js';
+import { addUsage, getUsage, formatTokens, estimateCost, readUsage } from './shared/usage.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,7 +38,31 @@ document.addEventListener('DOMContentLoaded', async () => {
   syncStanceUI();
   bindEvents();
   autoGrab();
+  refreshUsage();
 });
+
+/** 刷新侧边栏的 token 用量芯片 */
+async function refreshUsage() {
+  const u = await getUsage();
+  updateUsageDisplay(u);
+}
+
+function updateUsageDisplay(u) {
+  const chip = $('usageChip');
+  if (!chip) return;
+  if (!u || !u.requests) {
+    chip.textContent = '用量 —';
+    chip.title = '还没有生成过。点此查看用量明细';
+    return;
+  }
+  const cost = estimateCost(u, u.lastModel || config.modelName);
+  chip.textContent = `${formatTokens(u.totalTokens)} tokens · ${u.requests} 次`;
+  chip.title =
+    `累计 ${u.totalTokens} tokens（输入 ${u.promptTokens} / 输出 ${u.completionTokens}）\n` +
+    `共 ${u.requests} 次请求${cost != null ? `\n约 $${cost.toFixed(4)}` : ''}\n` +
+    (u.estimatedTokens ? `其中 ${u.estimatedTokens} tokens 为本地估算（接口未返回 usage）\n` : '') +
+    '点此查看明细';
+}
 
 function bindEvents() {
   $('grabBtn').addEventListener('click', () => grabTweet(true));
@@ -66,6 +92,18 @@ function bindEvents() {
     await saveConfig();
   });
 
+  // 生成条数
+  $('countBar').addEventListener('click', async (e) => {
+    const btn = e.target.closest('.tag');
+    if (!btn) return;
+    config.replyCount = Number(btn.dataset.count) || 3;
+    syncStanceUI();
+    await saveConfig();
+  });
+
+  // 用量芯片 → 打开设置页看明细
+  $('usageChip').addEventListener('click', () => chrome.runtime.openOptionsPage());
+
   // 页面内容变化时提示可重新抓取
   chrome.runtime.onMessage.addListener((msg) => {
     if (!msg) return;
@@ -85,6 +123,15 @@ function syncStanceUI() {
     .forEach((t) => t.classList.toggle('active', t.dataset.stance === config.stance));
   const s = STANCES[config.stance];
   $('stanceHint').textContent = s ? s.guide : '';
+
+  // 条数
+  const cnt = Number(config.replyCount) || 3;
+  $('countBar')
+    .querySelectorAll('.tag')
+    .forEach((t) => t.classList.toggle('active', Number(t.dataset.count) === cnt));
+  const c = REPLY_COUNTS.find((x) => x.value === cnt);
+  $('countHint').textContent = c ? c.desc : '';
+  $('generateBtn').textContent = `✨ 生成 ${cnt} 条回复`;
 }
 
 async function saveConfig() {
@@ -251,7 +298,7 @@ async function generate(isRegen = false) {
   } finally {
     generating = false;
     $('loading').classList.add('hidden');
-    $('generateBtn').textContent = '✨ 生成 3 条回复';
+    syncStanceUI(); // 恢复按钮文案（带条数）
   }
 }
 
@@ -318,14 +365,20 @@ async function callAPI(systemPrompt, userPrompt) {
   if (body.stream) {
     let text = '';
     let streamError = null;
+    let usage = null;
     try {
-      text = await readSSE(resp);
+      const r = await readSSE(resp);
+      text = r.text;
+      usage = r.usage;
     } catch (e) {
       streamError = e;
     }
 
     // 流式拿到内容 → 直接用（不要因为流式过程中出过小错就白跑一次）
-    if (text && text.trim()) return text;
+    if (text && text.trim()) {
+      await recordUsage({ usage, model: body.model, promptText: systemPrompt + userPrompt, completionText: text });
+      return text;
+    }
 
     // 流式没产出内容 → 用非流式重试一次（兼容不支持流式的接口）
     try {
@@ -348,7 +401,10 @@ async function callAPI(systemPrompt, userPrompt) {
       }
       const j = await retry.json();
       const content = j?.choices?.[0]?.message?.content || '';
-      if (content) return content;
+      if (content) {
+        await recordUsage({ usage: j?.usage, model: body.model, promptText: systemPrompt + userPrompt, completionText: content });
+        return content;
+      }
       throw new Error(streamError ? streamError.message : '接口返回内容为空');
     } catch (e) {
       if (e && /^接口报错/.test(e.message || '')) throw e;
@@ -357,7 +413,9 @@ async function callAPI(systemPrompt, userPrompt) {
   }
 
   const j = await resp.json();
-  return j?.choices?.[0]?.message?.content || '';
+  const content = j?.choices?.[0]?.message?.content || '';
+  await recordUsage({ usage: j?.usage, model: body.model, promptText: systemPrompt + userPrompt, completionText: content });
+  return content;
 }
 
 function parseHeaders(str) {
@@ -369,12 +427,34 @@ function parseHeaders(str) {
   }
 }
 
-/** 读 SSE 流，边读边拼 */
+/**
+ * 读 SSE 流，边读边拼
+ * 返回 { text, usage } —— usage 可能来自流中的 chunk，也可能为空
+ */
 async function readSSE(resp) {
   const reader = resp.body.getReader();
   const decoder = new TextDecoder('utf-8');
   let buffer = '';
   let full = '';
+  let usage = null;
+
+  const handleChunk = (json) => {
+    const delta =
+      json?.choices?.[0]?.delta?.content ?? json?.choices?.[0]?.message?.content ?? '';
+    if (delta) full += delta;
+    // 收集 usage：有的服务每 chunk 都带（增量），有的只在最后一个带（全量）
+    if (json?.usage) {
+      const u = readUsage(json);
+      if (u) {
+        // 取累计最大值，避免重复累加
+        usage = {
+          promptTokens: Math.max(usage?.promptTokens || 0, u.promptTokens),
+          completionTokens: Math.max(usage?.completionTokens || 0, u.completionTokens),
+          totalTokens: Math.max(usage?.totalTokens || 0, u.totalTokens),
+        };
+      }
+    }
+  };
 
   while (true) {
     const { done, value } = await reader.read();
@@ -386,18 +466,25 @@ async function readSSE(resp) {
       const t = line.trim();
       if (!t || !t.startsWith('data:')) continue;
       const data = t.slice(5).trim();
-      if (data === '[DONE]') return full;
+      if (data === '[DONE]') return { text: full, usage };
       try {
-        const json = JSON.parse(data);
-        const delta =
-          json?.choices?.[0]?.delta?.content ?? json?.choices?.[0]?.message?.content ?? '';
-        if (delta) full += delta;
+        handleChunk(JSON.parse(data));
       } catch (_) {
         /* 忽略解析不了的行 */
       }
     }
   }
-  return full;
+  return { text: full, usage };
+}
+
+/** 记录一次请求的 token 用量，并刷新侧边栏显示 */
+async function recordUsage({ usage, model, promptText, completionText }) {
+  try {
+    const next = await addUsage({ usage, model, promptText, completionText });
+    updateUsageDisplay(next);
+  } catch (_) {
+    /* 统计失败不影响主流程 */
+  }
 }
 
 // ---------- 渲染 ----------

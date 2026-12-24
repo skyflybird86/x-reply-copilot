@@ -75,21 +75,30 @@
     <section class="opt-section">
       <h2>② 我的档案（人设卡）</h2>
       <p class="opt-hint">
-        这四段就是你的「味」。想分享给别人，只需要把这四句给他改掉，
-        下面的去 AI 味铁律不用动。
+        不想自己编？先选一个模板，改起来也更快。选完还能逐句改成你自己的。
       </p>
 
-      <label class="opt-label" for="pIdentity">称呼 / 身份</label>
-      <textarea id="pIdentity" class="opt-input" rows="2"></textarea>
+      <label class="opt-label" for="personaPreset">人设模板</label>
+      <select id="personaPreset" class="opt-input">
+        <option value="">— 选择一个模板 —</option>
+      </select>
+      <div id="presetDesc" class="preset-desc"></div>
 
-      <label class="opt-label" for="pExperience">真实经历与筹码</label>
-      <textarea id="pExperience" class="opt-input" rows="4"></textarea>
+      <details class="opt-details" id="personaEditBox">
+        <summary>展开编辑（选完模板后可以改成你自己的）</summary>
 
-      <label class="opt-label" for="pFocus">擅长领域 / 当前在做的事</label>
-      <textarea id="pFocus" class="opt-input" rows="3"></textarea>
+        <label class="opt-label" for="pIdentity">称呼 / 身份</label>
+        <textarea id="pIdentity" class="opt-input" rows="2"></textarea>
 
-      <label class="opt-label" for="pTone">说话风格与口癖</label>
-      <textarea id="pTone" class="opt-input" rows="3"></textarea>
+        <label class="opt-label" for="pExperience">真实经历与筹码</label>
+        <textarea id="pExperience" class="opt-input" rows="4"></textarea>
+
+        <label class="opt-label" for="pFocus">擅长领域 / 当前在做的事</label>
+        <textarea id="pFocus" class="opt-input" rows="3"></textarea>
+
+        <label class="opt-label" for="pTone">说话风格与口癖</label>
+        <textarea id="pTone" class="opt-input" rows="3"></textarea>
+      </details>
 
       <div class="opt-actions">
         <button id="resetPersonaBtn" class="opt-btn opt-btn-ghost" type="button">恢复默认人设</button>
@@ -106,9 +115,42 @@
       <textarea id="extraRules" class="opt-input" rows="3" placeholder="例如：每条评论里最多提一次我的项目，但不许写具体产品名。"></textarea>
     </section>
 
+    <!-- Token 用量 -->
+    <section class="opt-section">
+      <h2>④ Token 用量</h2>
+      <p class="opt-hint">统计你自己调用 API 的消耗。数据只存在本机，可以随时清零。</p>
+      <div class="usage-grid">
+        <div class="usage-cell">
+          <div class="usage-num" id="uTotal">0</div>
+          <div class="usage-label">累计 tokens</div>
+        </div>
+        <div class="usage-cell">
+          <div class="usage-num" id="uPrompt">0</div>
+          <div class="usage-label">输入</div>
+        </div>
+        <div class="usage-cell">
+          <div class="usage-num" id="uCompletion">0</div>
+          <div class="usage-label">输出</div>
+        </div>
+        <div class="usage-cell">
+          <div class="usage-num" id="uRequests">0</div>
+          <div class="usage-label">请求次数</div>
+        </div>
+      </div>
+      <div class="usage-extra">
+        <div><span>最近模型</span><span id="uModel">—</span></div>
+        <div><span>估算费用</span><span id="uCost">—</span></div>
+        <div><span>最近使用</span><span id="uLast">—</span></div>
+      </div>
+      <div id="uNote" class="usage-note"></div>
+      <div class="opt-actions">
+        <button id="resetUsageBtn" class="opt-btn opt-btn-ghost" type="button">清零统计</button>
+      </div>
+    </section>
+
     <!-- 铁律预览 -->
     <section class="opt-section">
-      <h2>④ 去 AI 味铁律（写死，不可改）</h2>
+      <h2>⑤ 去 AI 味铁律（写死，不可改）</h2>
       <details class="opt-details">
         <summary>查看当前实际生效的系统提示词</summary>
         <pre id="promptPreview" class="prompt-preview"></pre>

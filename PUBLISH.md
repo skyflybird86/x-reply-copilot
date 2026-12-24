@@ -29,22 +29,21 @@
 
 ### 隐私政策必须放到公网
 
-商店审核会**实际访问这个 URL**，404、跳转到通用条款页、需要登录 —— 都会被打回。
+✅ **已部署完成**：`https://skyflybird86.github.io/x-reply-copilot/`
 
-免费方案（推荐 GitHub Pages）：
+备用地址（同一份内容）：`https://skyflybird86.github.io/x-reply-copilot/privacy-policy.html`
+
+部署脚本在 `tools/deploy-pages.mjs`，改完隐私政策后重新跑一次即可：
 
 ```bash
-cd /Users/liuyi/code/x-reply-copilot
-git init && git add store/privacy-policy.html
-git commit -m "privacy policy"
-git remote add origin git@github.com:<你的用户名>/x-reply-copilot.git
-git push -u origin main
+node tools/deploy-pages.mjs
 ```
 
-然后在仓库 Settings → Pages → Source 选 `main` 分支 `/ (root)`，
-拿到 `https://<用户名>.github.io/x-reply-copilot/privacy-policy.html`
+> 原理：把 `store/privacy-policy.html` 同步到 `docs/` 目录，
+> GitHub Pages 的 source 设为 `main` 分支 `/docs`。
 
-> 也可以直接把 `privacy-policy.html` 改名成 `index.html` 放仓库根目录，URL 更短。
+商店审核会**实际访问这个 URL**，404、跳转到通用条款页、需要登录 —— 都会被打回。
+改动隐私政策后一定要重新部署，否则审的还是旧版。
 
 ---
 

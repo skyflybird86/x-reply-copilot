@@ -53,6 +53,20 @@
       <div id="stanceHint" class="stance-hint"></div>
     </section>
 
+    <!-- 生成条数 + 用量 -->
+    <section class="block">
+      <div class="row row-between">
+        <div class="section-label" style="margin:0">生成条数</div>
+        <span id="usageChip" class="usage-chip" title="点击查看用量明细">—</span>
+      </div>
+      <div id="countBar" class="tags-bar" style="margin-top:6px">
+        <button class="tag" data-count="1">1 条</button>
+        <button class="tag" data-count="2">2 条</button>
+        <button class="tag active" data-count="3">3 条</button>
+      </div>
+      <div id="countHint" class="stance-hint"></div>
+    </section>
+
     <!-- 生成 -->
     <section class="block">
       <button id="generateBtn" class="btn btn-primary">✨ 生成 3 条回复</button>

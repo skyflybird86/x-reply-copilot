@@ -7,6 +7,7 @@ import {
   DEFAULT_CONFIG,
   DEFAULT_PERSONA,
   API_PRESETS,
+  PERSONA_PRESETS,
 } from './shared/config.js';
 import { buildSystemPrompt } from './shared/prompt.js';
 import {
@@ -17,6 +18,7 @@ import {
   hasPermissionFor,
   endpointToPattern,
 } from './shared/permissions.js';
+import { getUsage, resetUsage, estimateCost, formatTokens } from './shared/usage.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -33,9 +35,42 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   fillUI();
   buildPresetList();
+  buildPersonaPresetList();
   bind();
   refreshPermissionList();
+  refreshUsage();
 });
+
+/** 填人设模板下拉 */
+function buildPersonaPresetList() {
+  const sel = $('personaPreset');
+  PERSONA_PRESETS.forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = p.name;
+    sel.appendChild(opt);
+  });
+  sel.addEventListener('change', () => {
+    const preset = PERSONA_PRESETS.find((p) => p.id === sel.value);
+    if (!preset) return;
+    $('presetDesc').textContent = preset.desc || '';
+    if (preset.persona) {
+      // 应用模板内容
+      $('pIdentity').value = preset.persona.identity;
+      $('pExperience').value = preset.persona.experience;
+      $('pFocus').value = preset.persona.focus;
+      $('pTone').value = preset.persona.tone;
+      config.personaPresetId = preset.id;
+      updatePreview();
+      setTip('模板已套用，可以在下面改。改完记得点保存。');
+    } else {
+      $('presetDesc').textContent = preset.desc || '';
+      setTip('保留你当前填写的内容');
+    }
+    // 展开编辑区，方便用户看到并修改
+    $('personaEditBox').open = true;
+  });
+}
 
 function fillUI() {
   $('apiEndpoint').value = config.apiEndpoint || '';
@@ -48,6 +83,15 @@ function fillUI() {
   $('pFocus').value = config.persona.focus || '';
   $('pTone').value = config.persona.tone || '';
   $('extraRules').value = config.extraRules || '';
+
+  // 选中当前人设模板
+  const presetId = config.personaPresetId || 'custom';
+  if ($('personaPreset')) $('personaPreset').value = presetId;
+  const preset = PERSONA_PRESETS.find((p) => p.id === presetId);
+  if ($('presetDesc')) {
+    $('presetDesc').textContent = preset ? preset.desc : '';
+  }
+
   updatePreview();
 }
 
@@ -111,6 +155,55 @@ function bind() {
     (id) => $(id).addEventListener('input', updatePreview)
   );
   $('apiEndpoint').addEventListener('input', refreshPermissionList);
+
+  // 人设被手动改动 → 标记为"自定义"（不再声称用的是模板）
+  ['pIdentity', 'pExperience', 'pFocus', 'pTone'].forEach((id) => {
+    $(id).addEventListener('input', () => {
+      if (config.personaPresetId && config.personaPresetId !== 'custom') {
+        config.personaPresetId = 'custom';
+        if ($('personaPreset')) $('personaPreset').value = 'custom';
+        if ($('presetDesc')) {
+          $('presetDesc').textContent = '你已手动修改，当前为「自定义」。';
+        }
+      }
+      updatePreview();
+    });
+  });
+
+  $('resetUsageBtn').addEventListener('click', async () => {
+    await resetUsage();
+    await refreshUsage();
+    setTip('用量统计已清零');
+  });
+}
+
+/** 刷新 token 用量面板 */
+async function refreshUsage() {
+  const u = await getUsage();
+  const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+
+  set('uTotal', formatTokens(u.totalTokens));
+  set('uPrompt', formatTokens(u.promptTokens));
+  set('uCompletion', formatTokens(u.completionTokens));
+  set('uRequests', String(u.requests || 0));
+  set('uModel', u.lastModel || '—');
+
+  const cost = estimateCost(u, u.lastModel || config.modelName);
+  set('uCost', cost != null ? `约 $${cost.toFixed(4)}` : '未知（该模型无参考价）');
+
+  if (u.lastAt) {
+    const d = new Date(u.lastAt);
+    set('uLast', `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+  } else {
+    set('uLast', '—');
+  }
+
+  const note = $('uNote');
+  if (note) {
+    note.textContent = u.estimatedTokens
+      ? `其中 ${u.estimatedTokens} tokens 为本地估算（你的接口不返回 usage 字段）。估算方式：中文约 0.6 token/字。`
+      : '用量数据来自接口返回的 usage 字段。';
+  }
 }
 
 /** 刷新权限状态显示 */
@@ -140,6 +233,7 @@ function collect() {
     extraHeaders: $('extraHeaders').value.trim(),
     streamEnabled: $('streamEnabled').checked,
     extraRules: $('extraRules').value.trim(),
+    personaPresetId: $('personaPreset')?.value || config.personaPresetId || 'custom',
     persona: {
       identity: $('pIdentity').value.trim(),
       experience: $('pExperience').value.trim(),

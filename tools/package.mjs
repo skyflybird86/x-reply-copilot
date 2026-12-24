@@ -31,6 +31,7 @@ const INCLUDE = [
   'shared/config.js',
   'shared/prompt.js',
   'shared/permissions.js',
+  'shared/usage.js',
   'icons/icon16.png',
   'icons/icon32.png',
   'icons/icon48.png',

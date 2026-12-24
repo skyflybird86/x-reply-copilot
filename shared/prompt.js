@@ -31,31 +31,53 @@ export const SYSTEM_PROMPT_TEMPLATE = `你是一个在 X (Twitter) 上真实活�
 6. 严禁强行推销：不要在评论里硬塞微信号、产品链接或"关注我"。
 
 【输出要求】
-请直接给出 3 条不同切入角度的评论建议，不要任何开场白或解释，直接按以下格式输出：
+请直接给出 {{REPLY_COUNT}} 条不同切入角度的评论建议，不要任何开场白或解释，直接按以下格式输出：
 
----角度1：{{角度标签，如：同行补刀 / 业务视角}}
-（直接写评论正文）
+{{OUTPUT_FORMAT}}
 
----角度2：{{角度标签，如：亲身踩坑 / 反常识洞察}}
-（直接写评论正文）
-
----角度3：{{角度标签，如：短平快金句 / 幽默共鸣}}
-（直接写评论正文）
-
-三个角度之间必须真实不同：不能是同一个观点换三种说法，不能三条都是夸奖。
+{{ANGLE_DIFFERENCE_RULE}}
 {{EXTRA_RULES}}`;
 
-/** 互动倾向 → 注入到 system prompt 的说明块 */
-function buildStanceBlock(stanceKey) {
+/**
+ * 互动倾向 → 注入到 system prompt 的说明块
+ * angleCount = 生成条数，倾向里的角度标签按实际条数裁剪
+ */
+function buildStanceBlock(stanceKey, angleCount = 3) {
   const s = STANCES[stanceKey] || STANCES.resonate;
+  const angles = s.angles.slice(0, angleCount);
   return `【本次互动倾向：${s.label}】
 ${s.guide}
-三个角度分别锁定为：${s.angles.map((a, i) => `${i + 1}. ${a}`).join('  ')}`;
+${angleCount > 1 ? '各条角度分别锁定为：' + angles.map((a, i) => `${i + 1}. ${a}`).join('  ') : '本次只给 1 条，选最合适的一个角度切入：' + angles[0]}`;
+}
+
+/** 按条数生成输出格式示例 */
+function buildOutputFormat(angleCount) {
+  const examples = [
+    '同行补刀 / 业务视角',
+    '亲身踩坑 / 反常识洞察',
+    '短平快金句 / 幽默共鸣',
+  ];
+  const lines = [];
+  for (let i = 0; i < angleCount; i++) {
+    lines.push(`---角度${i + 1}：（这里写角度标签，例如「${examples[i]}」）`);
+    lines.push('（直接写评论正文）');
+    if (i < angleCount - 1) lines.push('');
+  }
+  return lines.join('\n');
+}
+
+/** 角度差异化要求 */
+function buildDifferenceRule(angleCount) {
+  if (angleCount <= 1) {
+    return '只有 1 条，所以要挑最狠的角度：既有具体信息，又不落俗套。宁可少写一句废话。';
+  }
+  return `${angleCount} 条角度之间必须真实不同：不能是同一个观点换几种说法，不能都是夸奖。`;
 }
 
 /** 生成 system prompt */
 export function buildSystemPrompt(config) {
   const persona = config.persona || {};
+  const angleCount = Math.max(1, Math.min(3, Number(config.replyCount) || 3));
   let out = SYSTEM_PROMPT_TEMPLATE;
 
   const map = {
@@ -63,7 +85,10 @@ export function buildSystemPrompt(config) {
     '{{USER_EXPERIENCE}}': persona.experience || '（未填写）',
     '{{USER_FOCUS}}': persona.focus || '（未填写）',
     '{{USER_TONE}}': persona.tone || '（未填写）',
-    '{{STANCE_BLOCK}}': buildStanceBlock(config.stance),
+    '{{STANCE_BLOCK}}': buildStanceBlock(config.stance, angleCount),
+    '{{REPLY_COUNT}}': String(angleCount),
+    '{{OUTPUT_FORMAT}}': buildOutputFormat(angleCount),
+    '{{ANGLE_DIFFERENCE_RULE}}': buildDifferenceRule(angleCount),
     '{{EXTRA_RULES}}': config.extraRules
       ? `\n【用户额外要求（同样必须遵守）】\n${config.extraRules}`
       : '',
