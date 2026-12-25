@@ -113,20 +113,20 @@
 
   <h3><span class="tag red">报错</span> 提示「没有获得 xxx 的访问权限」</h3>
   <div class="card">
-    <p>这个接口不支持浏览器跨域调用（常见于自建服务、老版本 Ollama）。</p>
+    <p>这个接口不支持浏览器跨域调用（常见于自建服务或老版本的本地模型服务）。</p>
     <p>解决办法：</p>
     <ul>
       <li>去设置页点「保存全部配置」，在弹窗里点「允许」</li>
       <li>或者点浏览器地址栏右侧的扩展图标 →「网站访问权限」→ 手动允许那个域名</li>
     </ul>
-    <p>用 DeepSeek、OpenAI、硅基流动、OpenRouter、Gemini 这些主流服务<strong>不需要授权</strong>，直接用就行。</p>
+    <p>用主流的云端模型服务<strong>不需要授权</strong>，直接用就行。</p>
   </div>
 
   <h3><span class="tag red">报错</span> 提示「Incorrect API key」</h3>
   <div class="card">
     <ul>
       <li>确认 Key 没复制到多余的空格或换行</li>
-      <li>确认 Key 和 Endpoint 是同一家服务商的（DeepSeek 的 Key 不能用在 OpenAI）</li>
+      <li>确认 Key 和 Endpoint 来自同一家服务商（不同服务商的 Key 不能混用）</li>
       <li>确认账户还有余额</li>
     </ul>
   </div>
