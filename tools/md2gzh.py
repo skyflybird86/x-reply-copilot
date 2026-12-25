@@ -539,7 +539,23 @@ def convert(md):
         m = re.match(r"^!\[([^\]]*)\]\(([^)]+)\)$", ln.strip())
         if m:
             cap, src = m.group(1), m.group(2)
-            out.append(image(src, cap))
+            # 图片后面紧跟的斜体行 → 作为图片说明合并进组件
+            j = i + 1
+            cap2 = ""
+            if j < len(lines) and re.match(r"^\*[^*]+\*$", lines[j].strip()):
+                cap2 = lines[j].strip().strip("*")
+                j += 1
+            out.append(image(src, cap or cap2))
+            i = j
+            continue
+
+        # 独立的斜体行（图说被拆出来的情况）→ 当成居中小字说明
+        if re.match(r"^\*[^*]+\*$", ln.strip()):
+            txt = ln.strip().strip("*")
+            out.append(
+                f'<p style="font-size:12px;color:{T["dim"]};text-align:center;'
+                f'margin:-12px 0 24px;">{inline(txt)}</p>'
+            )
             i += 1
             continue
 
