@@ -3,3 +3,6 @@ dist/
 .DS_Store
 *.log
 .env
+
+# 设计工具临时文件
+*.miora
